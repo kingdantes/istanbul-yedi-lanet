@@ -11,6 +11,11 @@ export function createScene(canvas,B){
  for(const b of buildings){const {x,y:z,w,d}=b;box('foundation',x,.35,z,w,.7,d,stone);box('plaster',x,1.65,z,w,1.9,d,plaster);box('door',x,.7,z-d/2-.02,.65,1.4,.08,wood);for(const dx of [-w*.35,w*.35]){box('beam',x+dx,1.65,z-d/2-.04,.12,1.9,.1,wood);box('window',x+dx,1.85,z-d/2-.1,.42,.55,.08,dark)}box('crossbeam',x,2.45,z-d/2-.04,w,.12,.1,wood);const r=B.MeshBuilder.CreateCylinder('roof',{diameterTop:0,diameterBottom:1,height:1.05,tessellation:4},scene);r.scaling=V(w*1.5,1,d*1.5);r.position=V(x,3.05,z);r.rotation.y=Math.PI/4;r.material=roof;shadows.addShadowCaster(r);box('lantern',x+.55,1.45,z-d/2-.13,.15,.24,.15,amber)}
  for(let i=-10;i<=10;i++){for(const [x,z] of [[i,0],[0,i]]){const p=B.MeshBuilder.CreateBox('paving',{width:.94,height:.035,depth:.94},scene);p.position=V(x,.025,z);p.material=stone;p.receiveShadows=true;}}
  for(const [x,z] of [[2,1],[-2,-1],[1,-2],[-1,2]]){box('post',x,.9,z,.1,1.8,.1,wood);box('lamp',x,1.85,z,.22,.28,.22,amber)}
+ // Street detailing uses shared materials and instances to limit draw calls.
+ const pavingMat=mat('weathered cobbles',.29,.28,.25),mortar=mat('mortar',.19,.19,.17);
+ const cobble=B.MeshBuilder.CreateBox('cobble prototype',{width:.43,height:.055,depth:.28},scene);cobble.material=pavingMat;cobble.isVisible=false;
+ for(let i=-20;i<=20;i++)for(let j=-3;j<=3;j++){const p=cobble.createInstance('street stone');p.position=V(i*.48+(j%2)*.24,.035,j*.32);p.rotation.y=Math.sin(i*13+j*7)*.08;p.receiveShadows=true;}
+ for(const b of buildings){const z=b.y-b.d/2-.12;for(let i=0;i<Math.floor(b.w/.48);i++){const x=b.x-b.w/2+.24+i*.48;box('foundation masonry',x,.28,z,.44,.24,.13,i%3===0?mortar:stone)}box('door lintel',b.x,1.48,z,.85,.12,.17,wood);box('door jamb',b.x-.39,.75,z,.11,1.48,.16,wood);box('door jamb',b.x+.39,.75,z,.11,1.48,.16,wood);for(const dx of [-b.w*.35,b.w*.35]){box('window sill',b.x+dx,1.53,z,.58,.10,.20,wood);box('window mullion',b.x+dx,1.85,z,.045,.52,.12,wood)}}
  const actors=new Map(),foes=new Map();
  // Optional authored models: keep procedural fallback until licensed assets and loader are available.
  const modelCache=new Map();
