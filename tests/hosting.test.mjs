@@ -27,3 +27,16 @@ test('Firebase origin is allowed, unrelated origins are denied',async()=>{
  rmSync(dir,{recursive:true,force:true});
  }
 });
+
+test('Firebase hosting bundle contains standalone browser runtime',async()=>{
+ const {execFileSync}=await import('node:child_process');
+ const {readFileSync,existsSync}=await import('node:fs');
+ execFileSync(process.execPath,['scripts/prepare-hosting.mjs']);
+ assert.equal(readFileSync('hosting-dist/api-config.js','utf8').trim(),'export const apiOrigin=null;');
+ for(const path of ['index.html','browser-api.js','browser-world.js','shared-store.js','engine/core.js','engine/ai.js','vendor/babylon.js']){
+  assert.ok(existsSync('hosting-dist/'+path),'Missing hosting asset: '+path);
+ }
+ const config=JSON.parse(readFileSync('firebase.json','utf8'));
+ assert.equal(config.hosting.public,'hosting-dist');
+ assert.ok(existsSync(config.database.rules));
+});
