@@ -1,6 +1,17 @@
 {
   "rules": {
     ".read": false,
-    ".write": false
+    ".write": false,
+    "browserWorldV1": {
+      ".read": true,
+      ".write": "newData.exists()",
+      ".validate": "newData.hasChildren(['payload'])",
+      "payload": {
+        ".validate": "newData.isString() && newData.val().length <= 5000000"
+      },
+      "$other": {
+        ".validate": false
+      }
+    }
   }
 }
