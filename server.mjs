@@ -4,14 +4,17 @@ import {newField,fieldAction,fieldView} from './dist/realtime.js';
 import {initialCity,advanceCity,cityView} from './dist/city.js';
 import {quests} from './dist/quests.js';
 import {emptyMarket,marketAction,agentMarket} from './dist/market.js';
+import {OAuth2Client} from 'google-auth-library';
 import {createServer} from 'node:http';
 import {randomUUID,createHash} from 'node:crypto';
 import {readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs';
 import {createCharacter,command,classes} from './dist/core.js';
 import {stepPopulation} from './dist/ai.js';
 import {population} from './dist/world.js';
+const google=new OAuth2Client();
+async function verifyGoogleIdentity(credential,audience){const ticket=await google.verifyIdToken({idToken:credential,audience});return ticket.getPayload()}
 const digest=t=>createHash('sha256').update(t).digest('hex');
-export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, verifyGoogle}={}){
+export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, verifyGoogle=verifyGoogleIdentity}={}){
  mkdirSync(dir,{recursive:true});const file=dir+'/world.json';let world={};try{world=JSON.parse(readFileSync(file,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
  const save=(next)=>{writeFileSync(file+'.tmp',JSON.stringify(next),{mode:0o600});renameSync(file+'.tmp',file);world=next};
  const legacy=Object.keys(world).filter(k=>/^[a-f0-9-]{36}$/i.test(k));if(legacy.length){const next={...world};for(const k of legacy){next[digest(k)]=next[k];delete next[k]}save(next)}
@@ -40,7 +43,7 @@ export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, ve
  if(req.method==='GET'&&req.url==='/market')return c?send(200,world['@market']):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/character')return c?send(200,c):send(401,{error:'Unauthorized'});
  if(req.method!=='POST'||!['/character','/command','/market','/chat','/auth/google','/auth/logout'].includes(req.url))return send(404,{error:'Not found'});
- let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)return send(413,{error:'Too large'})}const p=JSON.parse(raw);if(!p||typeof p!=='object'||Array.isArray(p))return send(400,{error:'Invalid request'});
+ let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>16384)return send(413,{error:'Too large'})}const p=JSON.parse(raw);if(!p||typeof p!=='object'||Array.isArray(p))return send(400,{error:'Invalid request'});
  if(req.url==='/auth/google'){
  if(!googleClientId||!verifyGoogle)return send(503,{error:'Google login unavailable'});
  if(typeof p.credential!=='string')return send(400,{error:'Invalid credential'});
