@@ -16,6 +16,12 @@ export function createScene(canvas,B){
  const cobble=B.MeshBuilder.CreateBox('cobble prototype',{width:.43,height:.055,depth:.28},scene);cobble.material=pavingMat;cobble.isVisible=false;
  for(let i=-20;i<=20;i++)for(let j=-3;j<=3;j++){const p=cobble.createInstance('street stone');p.position=V(i*.48+(j%2)*.24,.035,j*.32);p.rotation.y=Math.sin(i*13+j*7)*.08;p.receiveShadows=true;}
  for(const b of buildings){const z=b.y-b.d/2-.12;for(let i=0;i<Math.floor(b.w/.48);i++){const x=b.x-b.w/2+.24+i*.48;box('foundation masonry',x,.28,z,.44,.24,.13,i%3===0?mortar:stone)}box('door lintel',b.x,1.48,z,.85,.12,.17,wood);box('door jamb',b.x-.39,.75,z,.11,1.48,.16,wood);box('door jamb',b.x+.39,.75,z,.11,1.48,.16,wood);for(const dx of [-b.w*.35,b.w*.35]){box('window sill',b.x+dx,1.53,z,.58,.10,.20,wood);box('window mullion',b.x+dx,1.85,z,.045,.52,.12,wood)}}
+ // Decorative landmarks outside the central movement corridor.
+ for(const z of [-12,12]){for(let i=-6;i<=6;i++){box('wall masonry',i*1.1,1.15,z,1.08,2.3,.65,stone);if(i%2===0)box('battlement',i*1.1,2.55,z,.62,.5,.65,stone)}}
+ const water=mat('fountain water',.13,.28,.29);water.specularColor=new B.Color3(.55,.55,.55);
+ box('fountain base',3,.22,3,1.5,.44,1.5,stone);box('fountain basin',3,.46,3,1.25,.05,1.25,water);for(const s of [-1,1]){box('basin rim',3+s*.69,.55,3,.12,.22,1.5,stone);box('basin rim',3,.55,3+s*.69,1.5,.22,.12,stone)}box('fountain pillar',3,.95,3,.32,1,.32,stone);
+ const canvasMat=mat('aged awning',.37,.23,.15);
+ for(const x of [-4,4]){const z=-3;box('market counter',x,.85,z,1.4,.12,.65,wood);for(const dx of [-.6,.6])for(const dz of [-.28,.28])box('stall post',x+dx,1,z+dz,.09,2,.09,wood);const canopy=box('market awning',x,2.02,z,1.65,.07,1.0,canvasMat);canopy.rotation.x=.12;for(let i=0;i<3;i++)box('trade crate',x-.45+i*.45,.24,z,.38,.48,.38,wood)}
  const actors=new Map(),foes=new Map();
  // Optional authored models: keep procedural fallback until licensed assets and loader are available.
  const modelCache=new Map();
