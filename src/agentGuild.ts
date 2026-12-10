@@ -17,6 +17,18 @@ export function agentGuild(input:Character[],state:GuildState,rng=Math.random){
  const officer=Object.keys(g.members).find(id=>g.members[id]==='member'&&(a.relationships[id]?.trust??0)>=30);
  if(officer&&Object.values(g.members).filter(role=>role==='officer').length<3){apply(c,{type:'promote',target:officer});continue}
  }
+ if(g.leader===c.id&&rng()<.12){
+ const other=guilds.guilds.filter(x=>x.id!==g.id).sort((x,y)=>x.id.localeCompare(y.id));
+ for(const rival of other){
+ const ties=players.filter(p=>Object.hasOwn(g.members,p.id)).flatMap(p=>Object.keys(rival.members).map(id=>p.agent?.relationships[id]).filter(t=>t!==undefined));
+ if(!ties.length)continue;
+ const hostility=ties.reduce((sum,t)=>sum+t.grudge+t.rivalry*.5,0)/ties.length;
+ const trust=ties.reduce((sum,t)=>sum+t.trust+t.affinity*.5,0)/ties.length;
+ const current=g.relations[rival.id]??'neutral';
+ const stance=hostility>=35&&hostility>trust?'rival':trust>=35&&hostility<15?'allied':current==='rival'&&hostility<15||current==='allied'&&hostility>=25?'neutral':current;
+ if(stance!==current){apply(c,{type:'relation',target:rival.id,stance});break}
+ }
+ }
  if(c.coins>=100&&a.traits.loyalty>=65&&rng()<.05)apply(c,{type:'donate',amount:5});
  }
  return {players,state:guilds};
