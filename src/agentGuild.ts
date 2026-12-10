@@ -11,6 +11,13 @@ export function agentGuild(input:Character[],state:GuildState,rng=Math.random){
  if(c.level>=3&&c.coins>=70&&a.traits.ambition>=75&&a.traits.sociability>=50&&a.socialLife?.friends.length&&rng()<.08){const id='guild-'+c.id;const name='Ocak '+c.id.slice(-20);if(!guilds.guilds.some(g=>g.id===id||g.name===name))apply(c,{type:'found',id,name});}
  continue;
  }
+ if(g.leader!==c.id){
+ const tie=a.relationships[g.leader];const peers=Object.keys(g.members).filter(id=>id!==c.id).map(id=>a.relationships[id]).filter(t=>t!==undefined);
+ const tension=peers.length?peers.reduce((sum,t)=>sum+t.grudge,0)/peers.length:0;
+ const dissatisfaction=(tie?.grudge??0)*.7+tension*.3+a.emotions.anger*.2-a.traits.loyalty*.35-(tie?.trust??0)*.3;
+ if(dissatisfaction>=25&&rng()<.2){apply(c,{type:'leave'});c.agent!.memories=[...c.agent!.memories,'guild-left:'+g.id].slice(-200);continue;}
+ }
+ if(g.leader===c.id&&Object.keys(g.members).length>1&&a.motivation<15&&rng()<.05){apply(c,{type:'leave'});c.agent!.memories=[...c.agent!.memories,'guild-resigned:'+g.id].slice(-200);continue;}
  if(g.leader===c.id&&Object.keys(g.members).length<20&&g.invites.length<40){
  const friend=players.find(p=>p.agent?.online&&a.socialLife?.friends.includes(p.id)&&(a.relationships[p.id]?.trust??0)>=10&&!g.invites.includes(p.id)&&!guilds.guilds.some(x=>Object.hasOwn(x.members,p.id)));
  if(friend){apply(c,{type:'invite',target:friend.id});continue}
