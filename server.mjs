@@ -44,6 +44,7 @@ export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, ve
  if(req.method==='GET'&&req.url==='/classes')return send(200,classes);
  if(req.method==='GET'&&req.url==='/auth/config')return send(200,{googleClientId:googleClientId||null});
  const rawToken=req.headers.authorization?.match(/^Bearer ([a-f0-9-]{36})$/i)?.[1];const sessionKey=rawToken?digest(rawToken):null;const session=sessionKey&&world['@sessions']?.[sessionKey];const token=session?(session.expires>Date.now()?session.actor:null):(googleClientId?null:sessionKey);let c=token&&Object.hasOwn(world,token)?world[token]:null;
+ if(req.method==='GET'&&req.url==='/sync')return c?send(200,[actors().filter(a=>a.id!==c.id&&(!a.agent||a.agent.online)).map(({id,name,classId,level,x,y,controller,equipment})=>({id,name,classId,level,x,y,controller,equipment})),cityView(world['@city']),c,fieldView(world['@field'],Date.now()),world['@market'],world['@chat']]):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/field')return c?send(200,fieldView(world['@field'],Date.now())):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/scene')return c?send(200,actors().filter(a=>a.id!==c.id&&(!a.agent||a.agent.online)).map(({id,name,classId,level,x,y,controller,equipment})=>({id,name,classId,level,x,y,controller,equipment}))):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/population')return c?send(200,world['@agents'].map(({id,name,classId,level})=>({id,name,classId,level}))):send(401,{error:'Unauthorized'});
