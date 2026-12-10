@@ -1,0 +1,41 @@
+name: Firebase release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: firebase-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build:hosting
+      - run: node --test tests/*.test.mjs
+      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config=playwright.config.mjs
+      - name: Deploy Firebase Hosting and database rules
+        env:
+          FIREBASE_CREDENTIALS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$FIREBASE_CREDENTIALS" > "$key"
+          unset FIREBASE_CREDENTIALS
+          export GOOGLE_APPLICATION_CREDENTIALS="$key"
+          npx --yes firebase-tools@14.27.0 deploy --only hosting,database --project istanbul-yedi-lanet --non-interactive
+      - name: Verify published browser assets
+        run: |
+          curl --fail --retry 5 --retry-all-errors https://istanbul-yedi-lanet.web.app/api-config.js | grep -F 'apiOrigin=null'
+          curl --fail --retry 5 --retry-all-errors https://istanbul-yedi-lanet.web.app/shared-store.js -o /dev/null
