@@ -11,7 +11,7 @@ import {createCharacter,command,classes} from './dist/core.js';
 import {stepPopulation} from './dist/ai.js';
 import {population} from './dist/world.js';
 const digest=t=>createHash('sha256').update(t).digest('hex');
-export function makeServer(dir){
+export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, verifyGoogle}={}){
  mkdirSync(dir,{recursive:true});const file=dir+'/world.json';let world={};try{world=JSON.parse(readFileSync(file,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
  const save=(next)=>{writeFileSync(file+'.tmp',JSON.stringify(next),{mode:0o600});renameSync(file+'.tmp',file);world=next};
  const legacy=Object.keys(world).filter(k=>/^[a-f0-9-]{36}$/i.test(k));if(legacy.length){const next={...world};for(const k of legacy){next[digest(k)]=next[k];delete next[k]}save(next)}
@@ -31,16 +31,29 @@ export function makeServer(dir){
  if(req.method==='GET'&&req.url==='/catalog')return send(200,{items,recipes,bosses});
  if(req.method==='GET'&&req.url==='/quests')return send(200,quests);
  if(req.method==='GET'&&req.url==='/classes')return send(200,classes);
- const rawToken=req.headers.authorization?.match(/^Bearer ([a-f0-9-]{36})$/i)?.[1];const token=rawToken?digest(rawToken):null;let c=token&&Object.hasOwn(world,token)?world[token]:null;
+ if(req.method==='GET'&&req.url==='/auth/config')return send(200,{googleClientId:googleClientId||null});
+ const rawToken=req.headers.authorization?.match(/^Bearer ([a-f0-9-]{36})$/i)?.[1];const sessionKey=rawToken?digest(rawToken):null;const session=sessionKey&&world['@sessions']?.[sessionKey];const token=session?(session.expires>Date.now()?session.actor:null):sessionKey;let c=token&&Object.hasOwn(world,token)?world[token]:null;
  if(req.method==='GET'&&req.url==='/field')return c?send(200,fieldView(world['@field'],Date.now())):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/scene')return c?send(200,actors().filter(a=>a.id!==c.id&&(!a.agent||a.agent.online)).map(({id,name,classId,level,x,y,controller,equipment})=>({id,name,classId,level,x,y,controller,equipment}))):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/population')return c?send(200,world['@agents'].map(({id,name,classId,level})=>({id,name,classId,level}))):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/chat')return c?send(200,world['@chat']):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/market')return c?send(200,world['@market']):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/character')return c?send(200,c):send(401,{error:'Unauthorized'});
- if(req.method!=='POST'||!['/character','/command','/market','/chat'].includes(req.url))return send(404,{error:'Not found'});
+ if(req.method!=='POST'||!['/character','/command','/market','/chat','/auth/google','/auth/logout'].includes(req.url))return send(404,{error:'Not found'});
  let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)return send(413,{error:'Too large'})}const p=JSON.parse(raw);if(!p||typeof p!=='object'||Array.isArray(p))return send(400,{error:'Invalid request'});
- if(req.url==='/character'){const key=randomUUID();const actor=createCharacter(randomUUID(),p.name,p.classId,'human');save({...world,[digest(key)]:actor});return send(201,{token:key,character:actor})}
+ if(req.url==='/auth/google'){
+ if(!googleClientId||!verifyGoogle)return send(503,{error:'Google login unavailable'});
+ if(typeof p.credential!=='string')return send(400,{error:'Invalid credential'});
+ let identity;try{identity=await verifyGoogle(p.credential,googleClientId)}catch{return send(401,{error:'Invalid Google identity'})}
+ if(typeof identity?.sub!=='string'||!identity.sub)return send(401,{error:'Invalid Google identity'});
+ const account=digest('google:'+identity.sub),accounts=world['@accounts']??{},sessions=world['@sessions']??{};
+ const actorKey=accounts[account]??digest(randomUUID()),key=randomUUID();
+ save({...world,'@accounts':{...accounts,[account]:actorKey},'@sessions':{...Object.fromEntries(Object.entries(sessions).filter(([,s])=>s.expires>Date.now())),[digest(key)]:{actor:actorKey,expires:Date.now()+86400000}}});
+ return send(200,{token:key,character:world[actorKey]??null});
+ }
+ if(req.url==='/auth/logout'){if(session){const sessions={...world['@sessions']};delete sessions[sessionKey];save({...world,'@sessions':sessions})}return send(200,{ok:true})}
+ if(req.url==='/character'&&session){if(!token)return send(401,{error:'Session expired'});if(world[token])return send(409,{error:'Character already exists'});const actor=createCharacter(randomUUID(),p.name,p.classId,'human');save({...world,[token]:actor});return send(201,{token:rawToken,character:actor})}
+ if(req.url==='/character'){if(googleClientId)return send(401,{error:'Google login required'});const key=randomUUID();const actor=createCharacter(randomUUID(),p.name,p.classId,'human');save({...world,[digest(key)]:actor});return send(201,{token:key,character:actor})}
  c=token&&Object.hasOwn(world,token)?world[token]:null;
  if(!c)return send(401,{error:'Unauthorized'});if(Date.now()-(last.get(token)||0)<50)return send(429,{error:'Rate limit'});
  if(req.url==='/chat'){const message=typeof p.message==='string'?p.message.trim():'';if(!message||message.length>240||/[\x00-\x1f]/.test(message))return send(400,{error:'Invalid message'});if(Date.now()-(chatLast.get(token)||0)<1500)return send(429,{error:'Chat rate limit'});save({...world,'@chat':[...world['@chat'],{id:randomUUID(),author:c.name,actor:c.id,message,time:Date.now()}].slice(-100)});chatLast.set(token,Date.now());return send(200,world['@chat']);}
