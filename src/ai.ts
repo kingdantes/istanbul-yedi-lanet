@@ -1,3 +1,4 @@
+import {createParty,invite,join,expedition} from './party.js';
 import {blockedMove} from './layout.js';
 import {cityView,type City} from './city.js';
 import {converse,refreshFriends} from './social.js';
@@ -36,8 +37,8 @@ export function chooseEnemy(c:Character):EnemyId{
  return candidates.sort((a,b)=>score(b)-score(a))[0]??'rat';
 }
 export function stepPopulation(input:Character[],rng=Math.random,city?:City):Character[]{
- const climate=city?cityView(city):undefined;const next=input.map(c=>structuredClone(c));const met=new Set<string>();refreshFriends(next);
- for(const c of next){const a=c.agent;if(!a)continue;reflect(c);
+ const climate=city?cityView(city):undefined;const next=input.map(c=>structuredClone(c));const met=new Set<string>(),grouped=new Set<string>();refreshFriends(next);
+ for(const c of next){const a=c.agent;if(!a||grouped.has(c.id))continue;reflect(c);
  const r=a.routine??={activity:'offline',remaining:1+Math.floor(rng()*12),session:0,socialNeed:50};
  for(const k of Object.keys(a.emotions) as (keyof typeof a.emotions)[])a.emotions[k]+=(50-a.emotions[k])*.015;
  if(!a.online){a.energy=clamp(a.energy+8);r.remaining--;if(r.remaining<=0){a.online=true;r.session=6+Math.floor(rng()*30);r.activity='rest';r.remaining=0;}c.revision++;continue;}
@@ -49,6 +50,17 @@ export function stepPopulation(input:Character[],rng=Math.random,city?:City):Cha
  const scores:[Activity,number][]=[['rest',100-a.energy+(vitals(c).hp<25?100:0)],['hunt',a.traits.ambition*.6+a.traits.courage*.4+a.motivation*.3-(climate?.night? (100-a.traits.courage)*.4:0)],['explore',a.traits.curiosity*.5+a.motivation*.4-(climate?.weather==='rain'||climate?.weather==='snow'?35:0)],['social',eligible.length?r.socialNeed*.65+a.traits.sociability*.5:-100]];
  scores.sort((x,y)=>y[1]-x[1]);r.activity=scores[0]![0];r.remaining=2+Math.floor(rng()*4);delete r.partner;
  if(r.activity==='social'){eligible.sort((x,y)=>(a.relationships[y.id]?.affinity??0)-(a.relationships[x.id]?.affinity??0));r.partner=eligible[0]?.id;}}
+ if(r.activity==='hunt'&&!c.vitals?.battle&&vitals(c).hp>=25&&a.energy>=25){
+ const enemy=chooseEnemy(c),history=r.combatHistory?.[enemy];
+ if((history?.losses??0)+(history?.retreats??0)>0||a.traits.sociability>75){
+ const friend=eligible.filter(p=>!grouped.has(p.id)&&a.socialLife?.friends.includes(p.id)&&p.agent?.socialLife?.friends.includes(c.id)&&p.zone===c.zone&&Math.hypot(p.x-c.x,p.y-c.y)<=2&&!p.vitals?.battle&&!p.dungeon?.status?.includes('active')&&vitals(p).hp>=25&&p.agent!.energy>=25&&enemies[enemy].level<=p.level+1&&p.agent!.traits.helpfulness>=40).sort((x,y)=>(a.relationships[y.id]?.trust??0)-(a.relationships[x.id]?.trust??0))[0];
+ if(friend&&c.dungeon?.status!=='active'){
+ const party=join(invite(createParty(c),c.id,friend.id),friend.id),result=expedition(party,[c,friend],enemy,rng);
+ for(const member of [c,friend]){const updated=result.players.find(p=>p.id===member.id)!;apply(member,updated);learnCombat(member,enemy,result.won&&vitals(member).hp>0?'wins':'losses');const ag=member.agent!;ag.energy=clamp(ag.energy-12);const other=member.id===c.id?friend:c;const rel=ag.relationships[other.id];if(rel&&result.won)rel.trust=clamp(rel.trust+3);ag.memories=[...ag.memories,'expedition:'+other.id+':'+enemy+':'+(result.won?'won':'lost')].slice(-200);grouped.add(member.id);}
+ continue;
+ }
+ }
+ }
  if(r.activity==='hunt'||c.vitals?.battle){r.activity='hunt';const v=vitals(c);if(v.battle){const enemy=v.battle.enemy,action=chooseCombatAction(c);apply(c,fight(c,action,undefined,rng));if(!c.vitals?.battle)learnCombat(c,enemy,action==='flee'?'retreats':c.vitals?.hp===0?'losses':'wins');}else if(v.hp<25)apply(c,fight(c,'rest'));else apply(c,fight(c,'engage',chooseEnemy(c),rng));a.energy=clamp(a.energy-4);}
  if(r.activity==='rest'){apply(c,fight(c,'rest'));a.energy=clamp(a.energy+12);a.motivation=clamp(a.motivation+3);}
  if(r.activity==='explore'){a.energy=clamp(a.energy-5);const angle=rng()*Math.PI*2;const dx=Math.cos(angle)*.8,dy=Math.sin(angle)*.8;if(Math.abs(c.x+dx)<=50&&Math.abs(c.y+dy)<=50&&!blockedMove(c.x,c.y,c.x+dx,c.y+dy))Object.assign(c,command(c,{type:'move',sequence:c.sequence+1,dx,dy}));}
