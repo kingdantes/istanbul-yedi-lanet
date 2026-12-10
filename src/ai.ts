@@ -1,6 +1,6 @@
 import {dungeonAction,dungeonStrategy} from './dungeon.js';
 import {createParty,invite,join,expedition} from './party.js';
-import {blockedMove,venues} from './layout.js';
+import {blockedMove,venues,nextStep} from './layout.js';
 import {cityView,type City} from './city.js';
 import {converse,refreshFriends} from './social.js';
 import {agentQuest} from './quests.js';
@@ -81,9 +81,9 @@ export function stepPopulation(input:Character[],rng=Math.random,city?:City):Cha
  }
  }
  if(r.activity==='hunt'||c.vitals?.battle){r.activity='hunt';const v=vitals(c);if(v.battle){const enemy=v.battle.enemy,action=chooseCombatAction(c);apply(c,fight(c,action,undefined,rng));if(!c.vitals?.battle)learnCombat(c,enemy,action==='flee'?'retreats':c.vitals?.hp===0?'losses':'wins');}else if(v.hp<25)apply(c,fight(c,'rest'));else apply(c,fight(c,'engage',chooseEnemy(c),rng));a.energy=clamp(a.energy-4);}
- if(r.activity==='rest'){const target=vitals(c).hp<25?venues.healing:venues.inn;const d=Math.hypot(target.x-c.x,target.y-c.y);if(d>1&&a.energy>=15&&vitals(c).hp>=10){const dx=(target.x-c.x)/d*Math.min(.8,d),dy=(target.y-c.y)/d*Math.min(.8,d);if(!blockedMove(c.x,c.y,c.x+dx,c.y+dy))apply(c,command(c,{type:'move',sequence:c.sequence+1,dx,dy}));}apply(c,fight(c,'rest'));a.energy=clamp(a.energy+(Math.hypot(target.x-c.x,target.y-c.y)<=1?16:12));a.motivation=clamp(a.motivation+3);}
+ if(r.activity==='rest'){const target=vitals(c).hp<25?venues.healing:venues.inn;const d=Math.hypot(target.x-c.x,target.y-c.y);if(d>1&&a.energy>=15&&vitals(c).hp>=10){const n=nextStep(c,target);if(n)apply(c,command(c,{type:'move',sequence:c.sequence+1,dx:n.x-c.x,dy:n.y-c.y}));}apply(c,fight(c,'rest'));a.energy=clamp(a.energy+(Math.hypot(target.x-c.x,target.y-c.y)<=1?16:12));a.motivation=clamp(a.motivation+3);}
  if(r.activity==='explore'){a.energy=clamp(a.energy-5);const angle=rng()*Math.PI*2;const dx=Math.cos(angle)*.8,dy=Math.sin(angle)*.8;if(Math.abs(c.x+dx)<=50&&Math.abs(c.y+dy)<=50&&!blockedMove(c.x,c.y,c.x+dx,c.y+dy))Object.assign(c,command(c,{type:'move',sequence:c.sequence+1,dx,dy}));}
- if(r.activity==='social'){const p=eligible.find(p=>p.id===r.partner);if(p){const d=Math.hypot(p.x-c.x,p.y-c.y);if(d>1){if(!blockedMove(c.x,c.y,c.x+(p.x-c.x)/d*.8,c.y+(p.y-c.y)/d*.8))Object.assign(c,command(c,{type:'move',sequence:c.sequence+1,dx:(p.x-c.x)/d*.8,dy:(p.y-c.y)/d*.8}));a.energy=clamp(a.energy-2);}else{const key=[c.id,p.id].sort().join('|');if(!met.has(key)&&converse(c,p))met.add(key);}}}
+ if(r.activity==='social'){const p=eligible.find(p=>p.id===r.partner);if(p){const d=Math.hypot(p.x-c.x,p.y-c.y);if(d>1){const n=nextStep(c,p);if(n)apply(c,command(c,{type:'move',sequence:c.sequence+1,dx:n.x-c.x,dy:n.y-c.y}));a.energy=clamp(a.energy-2);}else{const key=[c.id,p.id].sort().join('|');if(!met.has(key)&&converse(c,p))met.add(key);}}}
  c.revision++;
  }return next;
 }
