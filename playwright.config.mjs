@@ -1,0 +1,6 @@
+import {defineConfig} from '@playwright/test';
+export default defineConfig({
+ testDir:'./browser-tests', workers:1, retries:0,
+ use:{baseURL:'http://127.0.0.1:3100',browserName:'chromium',screenshot:'only-on-failure',trace:'retain-on-failure',launchOptions:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}},
+ webServer:{command:'npm start',url:'http://127.0.0.1:3100/health',env:{PORT:'3100'},reuseExistingServer:false,timeout:30000}
+});
