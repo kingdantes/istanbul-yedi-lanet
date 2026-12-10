@@ -44,7 +44,7 @@ export function stepPopulation(input:Character[],rng=Math.random,city?:City):Cha
  const r=a.routine??={activity:'offline',remaining:1+Math.floor(rng()*12),session:0,socialNeed:50};
  for(const k of Object.keys(a.emotions) as (keyof typeof a.emotions)[])a.emotions[k]+=(50-a.emotions[k])*.015;
  if(!a.online){a.energy=clamp(a.energy+8);r.remaining--;if(r.remaining<=0){a.online=true;r.session=6+Math.floor(rng()*30);r.activity='rest';r.remaining=0;}c.revision++;continue;}
- r.session--;r.remaining--;if(r.collectionGoal&&(c.inventory[r.collectionGoal]??0)>0){a.memories=[...a.memories,'collection-complete:'+r.collectionGoal].slice(-200);a.emotions.joy=clamp(a.emotions.joy+12);delete r.collectionGoal;}if(!r.collectionGoal&&c.level>=3&&a.traits.curiosity+a.traits.ambition>=125&&!(c.inventory.medusa_eye>0))r.collectionGoal='medusa_eye';r.dungeonCooldown=Math.max(0,(r.dungeonCooldown??0)-1);r.socialNeed=clamp(r.socialNeed+2);
+ r.session--;r.remaining--;if(r.collectionGoal&&(c.inventory[r.collectionGoal]??0)>0){a.memories=[...a.memories,'collection-complete:'+r.collectionGoal].slice(-200);a.emotions.joy=clamp(a.emotions.joy+12);delete r.collectionGoal;}if(!r.collectionGoal&&c.level>=3&&a.traits.curiosity+a.traits.ambition>=125&&!((c.inventory.medusa_eye??0)>0))r.collectionGoal='medusa_eye';r.dungeonCooldown=Math.max(0,(r.dungeonCooldown??0)-1);r.socialNeed=clamp(r.socialNeed+2);
  if(r.session<=0||a.energy<8){if(c.dungeon?.status==='active')apply(c,dungeonAction(c,'retreat',rng));if(c.vitals?.battle)apply(c,fight(c,'flee'));a.online=false;r.activity='offline';r.remaining=6+Math.floor(rng()*36);delete r.partner;c.revision++;continue;}
  if(c.dungeon?.status==='active'){
  const action=vitals(c).hp<maxHp(c)*.15&&!c.dungeon.warning?'retreat':dungeonStrategy(c);
@@ -73,7 +73,7 @@ export function stepPopulation(input:Character[],rng=Math.random,city?:City):Cha
  const enemy=chooseEnemy(c),history=r.combatHistory?.[enemy];
  if((history?.losses??0)+(history?.retreats??0)>0||a.traits.sociability>75){
  const friend=eligible.filter(p=>!grouped.has(p.id)&&a.socialLife?.friends.includes(p.id)&&p.agent?.socialLife?.friends.includes(c.id)&&p.zone===c.zone&&Math.hypot(p.x-c.x,p.y-c.y)<=2&&!p.vitals?.battle&&!p.dungeon?.status?.includes('active')&&vitals(p).hp>=25&&p.agent!.energy>=25&&enemies[enemy].level<=p.level+1&&p.agent!.traits.helpfulness>=40).sort((x,y)=>(a.relationships[y.id]?.trust??0)-(a.relationships[x.id]?.trust??0))[0];
- if(friend&&c.dungeon?.status!=='active'){
+ if(friend){
  const party=join(invite(createParty(c),c.id,friend.id),friend.id),result=expedition(party,[c,friend],enemy,rng);
  for(const member of [c,friend]){const updated=result.players.find(p=>p.id===member.id)!;apply(member,updated);learnCombat(member,enemy,result.won&&vitals(member).hp>0?'wins':'losses');const ag=member.agent!;ag.energy=clamp(ag.energy-12);const other=member.id===c.id?friend:c;const rel=ag.relationships[other.id];if(rel&&result.won)rel.trust=clamp(rel.trust+3);ag.memories=[...ag.memories,'expedition:'+other.id+':'+enemy+':'+(result.won?'won':'lost')].slice(-200);grouped.add(member.id);}
  continue;
