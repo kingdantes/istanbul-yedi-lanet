@@ -55,4 +55,4 @@ Amaç: tarayıcıda oynanabilen, izometrik 2.5D bir İstanbul aksiyon RPG'sini k
 - 3D izometrik motor ve Canvas 2D yedeği mevcut.
 - Üretilen sınıf modelleri görünürlük için normal verisiyle üretilebiliyor; sahne varlıkları hâlâ prototip/blok biçim düzeyinde.
 - WebGL yazılım emülasyonu cihaz performansını temsil etmez; 60 FPS hedefi gerçek Samsung S23 Ultra ve Tab S9 FE+ üzerinde ölçülmelidir.
-- İlk değişiklik: 3D izometrik sahneyi tüm tarayıcı oturumlarında varsayılan başlatmak, hata halinde 2D yedeği korumak.
+- Tamamlandı: 3D izometrik sahne artık tüm tarayıcı oturumlarında varsayılan başlıyor; motor yükleme hatasında 2D yedek görünüm açık kalıyor.
