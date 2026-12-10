@@ -1,5 +1,5 @@
 import {mkdirSync,cpSync,copyFileSync,writeFileSync,rmSync} from 'node:fs';
-const origin='';
+const origin=null;
 const out='hosting-dist';
 rmSync(out,{recursive:true,force:true});
 cpSync('public',out,{recursive:true});
