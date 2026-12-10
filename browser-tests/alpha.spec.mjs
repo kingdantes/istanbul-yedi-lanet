@@ -19,11 +19,15 @@ test('character creation, reload and shared chat',async({browser})=>{
  await expect(q.locator('#chatLog')).toContainText('Alfa Turgut: Selam Istanbul',{timeout:10000});
  await a.close();await b.close();
 });
-test('3D scene loads',async({page})=>{
+test('3D scene is the default and toggle works',async({page})=>{
  await create(page,'Alfa Grafik');
- await page.locator('#toggle3d').click();
  await expect(page.locator('#map3d')).toBeVisible({timeout:20000});
  await expect(page.locator('#map')).toBeHidden();
+ await page.locator('#toggle3d').click();
+ await expect(page.locator('#map')).toBeVisible();
+ await expect(page.locator('#map3d')).toBeHidden();
+ await page.locator('#toggle3d').click();
+ await expect(page.locator('#map3d')).toBeVisible();
 });
 
 for(const [name,width,height] of [['phone',844,390],['tablet',1280,800]]){
