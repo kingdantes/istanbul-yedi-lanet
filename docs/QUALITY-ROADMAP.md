@@ -47,7 +47,7 @@ Amaç: tarayıcıda oynanabilen, izometrik 2.5D bir İstanbul aksiyon RPG'sini k
 - Prototip depolama ile canlı kullanım gereksinimini ayır; yedekleme ve sürüm geçişini tanımla.
 - Bitti ölçütü: yenileme/bağlantı kesilmesi ilerlemeyi kaybettirmez; birden fazla oyuncu aynı dünyada tutarlı sonuç görür.
 
-## Hızlı teslim stratejisi
+## İlk bölüm — Fatih açılış görevi\n\n- Oyuncu handa Han Bekçisiyle tanışır; sıçanları temizleyip işaretin izini sürer.\n- Görev kartı artık kısa diyalog, yapılacak iş, ilerleme ve ödülü tek yerde gösterir.\n- Açılışta yalnızca görev, üretim, çanta ve karakter panelleri görünür; pazar/sohbet görev ilerleyince, zindan 3. seviyede açılır.\n- Bu, tam oyunun tamamlandığı anlamına gelmez; önce ilk Fatih döngüsünü oynanabilir hale getiren dikey kesittir.\n\n## Hızlı teslim stratejisi
 
 Önce 1. madde, sonra 2. maddenin Fatih dilimi; aynı dilim üzerinde sanat ve cihaz performansı birlikte tamamlanır. Yeni şehirleri, geniş sosyal özellikleri veya içerik miktarını artırmak bu dilimin kalite eşiği geçilene kadar öncelik almaz. Her madde tamamlandığında değişiklik ve kalan engel bu dosyada güncellenir.
 
