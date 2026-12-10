@@ -1,3 +1,4 @@
+import {dungeonAction,dungeonStrategy} from './dungeon.js';
 import {createParty,invite,join,expedition} from './party.js';
 import {blockedMove} from './layout.js';
 import {cityView,type City} from './city.js';
@@ -9,7 +10,7 @@ import {social} from './world.js';
 import {reflect,remember} from './psychology.js';
 import {command,classes,type Character} from './core.js';
 export type Activity='offline'|'rest'|'explore'|'social'|'hunt';
-export type Routine={activity:Activity,remaining:number,session:number,socialNeed:number,partner?:string,combatHistory?:Partial<Record<EnemyId,{wins:number,losses:number,retreats:number,level:number}>>};
+export type Routine={activity:Activity,remaining:number,session:number,socialNeed:number,partner?:string,dungeonCooldown?:number,combatHistory?:Partial<Record<EnemyId,{wins:number,losses:number,retreats:number,level:number}>>};
 const apply=(c:Character,n:Character)=>{const agent=c.agent;Object.assign(c,n);c.agent=agent;};
 const clamp=(n:number)=>Math.max(0,Math.min(100,n));
 export function chooseCombatAction(c:Character):'flee'|'skill'|'attack'{
@@ -43,9 +44,15 @@ export function stepPopulation(input:Character[],rng=Math.random,city?:City):Cha
  const r=a.routine??={activity:'offline',remaining:1+Math.floor(rng()*12),session:0,socialNeed:50};
  for(const k of Object.keys(a.emotions) as (keyof typeof a.emotions)[])a.emotions[k]+=(50-a.emotions[k])*.015;
  if(!a.online){a.energy=clamp(a.energy+8);r.remaining--;if(r.remaining<=0){a.online=true;r.session=6+Math.floor(rng()*30);r.activity='rest';r.remaining=0;}c.revision++;continue;}
- r.session--;r.remaining--;r.socialNeed=clamp(r.socialNeed+2);
- if(r.session<=0||a.energy<8){if(c.vitals?.battle)apply(c,fight(c,'flee'));a.online=false;r.activity='offline';r.remaining=6+Math.floor(rng()*36);delete r.partner;c.revision++;continue;}
+ r.session--;r.remaining--;r.dungeonCooldown=Math.max(0,(r.dungeonCooldown??0)-1);r.socialNeed=clamp(r.socialNeed+2);
+ if(r.session<=0||a.energy<8){if(c.dungeon?.status==='active')apply(c,dungeonAction(c,'retreat',rng));if(c.vitals?.battle)apply(c,fight(c,'flee'));a.online=false;r.activity='offline';r.remaining=6+Math.floor(rng()*36);delete r.partner;c.revision++;continue;}
+ if(c.dungeon?.status==='active'){
+ const action=vitals(c).hp<maxHp(c)*.15&&!c.dungeon.warning?'retreat':dungeonStrategy(c);
+ apply(c,dungeonAction(c,action,rng));a.energy=clamp(a.energy-3);
+ if(c.dungeon?.status!=='active'){const won=c.dungeon?.status==='complete';r.dungeonCooldown=won?12:24;a.emotions.joy=clamp(a.emotions.joy+(won?15:-8));a.emotions.fear=clamp(a.emotions.fear+(won?-8:12));a.motivation=clamp(a.motivation+(won?10:-8));a.memories=[...a.memories,'yerebatan:'+(won?'won':'failed')].slice(-200);r.activity='rest';r.remaining=3;}c.revision++;continue;
+ }
  if(!c.vitals?.battle){const quest=r.socialNeed<85?agentQuest(c):undefined;if(quest){apply(c,quest);c.revision++;continue;}const improved=improve(c);if(improved){apply(c,improved);c.revision++;continue;}}
+ if(!c.vitals?.battle&&c.level>=3&&r.session>=15&&a.energy>=65&&vitals(c).hp>=maxHp(c)*.85&&vitals(c).resource>=80&&!r.dungeonCooldown&&a.traits.courage+a.traits.ambition>=105&&rng()<.08){apply(c,dungeonAction(c,'enter',rng));c.revision++;continue;}
  const eligible=next.filter(p=>p.id!==c.id&&p.agent?.online&&p.agent.routine?.activity!=='offline'&&(a.relationships[p.id]?.grudge??0)<25&&(p.agent.relationships[c.id]?.grudge??0)<25);
  if(!c.vitals?.battle&&(r.remaining<=0||a.energy<20||(r.activity==='social'&&!eligible.some(p=>p.id===r.partner)))){
  const scores:[Activity,number][]=[['rest',100-a.energy+(vitals(c).hp<25?100:0)],['hunt',a.traits.ambition*.6+a.traits.courage*.4+a.motivation*.3-(climate?.night? (100-a.traits.courage)*.4:0)],['explore',a.traits.curiosity*.5+a.motivation*.4-(climate?.weather==='rain'||climate?.weather==='snow'?35:0)],['social',eligible.length?r.socialNeed*.65+a.traits.sociability*.5:-100]];
