@@ -12,6 +12,7 @@
     "typescript": "5.8.3"
   },
   "dependencies": {
-    "babylonjs": "7.54.3"
+    "babylonjs": "7.54.3",
+    "google-auth-library": "9.15.1"
   }
 }
