@@ -17,6 +17,6 @@ export function nextStep(from:Point,to:Point):Point|undefined{
  const open:Node[]=[],best=new Map<string,number>();
  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const x=sx+dx,y=sy+dy,p={x:x/2,y:y/2};if(blocked(p.x,p.y)||blockedMove(from.x,from.y,p.x,p.y)||Math.hypot(p.x-from.x,p.y-from.y)<.001)continue;const g=Math.hypot(p.x-from.x,p.y-from.y)*2;open.push({x,y,g,f:g+Math.hypot(x-gx,y-gy),first:p});best.set(key(x,y),g)}
  for(let i=0;i<1500&&open.length;i++){open.sort((a,b)=>b.f-a.f);const n=open.pop()!;if(n.g>(best.get(key(n.x,n.y))??Infinity))continue;if(Math.hypot(n.x-gx,n.y-gy)<=1&&!blockedMove(n.x/2,n.y/2,to.x,to.y))return direct(n.first);
- for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=n.x+dx,y=n.y+dy;if(Math.abs(x)>100||Math.abs(y)>100||blockedMove(n.x/2,n.y/2,x/2,y/2))continue;const g=n.g+Math.hypot(dx,dy),k=key(x,y);if(g>=(best.get(k)??Infinity))continue;best.set(k,g);open.push({x,y,g,f:g+Math.hypot(x-gx,y-gy),first:n.first})}}
+ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]] as const){const x=n.x+dx,y=n.y+dy;if(Math.abs(x)>100||Math.abs(y)>100||blockedMove(n.x/2,n.y/2,x/2,y/2))continue;const g=n.g+Math.hypot(dx,dy),k=key(x,y);if(g>=(best.get(k)??Infinity))continue;best.set(k,g);open.push({x,y,g,f:g+Math.hypot(x-gx,y-gy),first:n.first})}}
  return undefined;
 }
