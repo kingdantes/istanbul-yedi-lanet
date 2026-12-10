@@ -32,6 +32,7 @@ export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, ve
  const last=new Map(), chatLast=new Map();
  if(!world['@chat'])save({...world,'@chat':[]});
  const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');const send=(status,data)=>{res.statusCode=status;res.end(JSON.stringify(data))};try{
+ if(req.method==='GET'&&/^\/assets\/characters\/(knight|warrior|archer|mage|assassin|guard|priest)\.glb$/.test(req.url)){try{const data=readFileSync(new URL('./public'+req.url,import.meta.url));res.setHeader('Content-Type','model/gltf-binary');return res.end(data)}catch{return send(404,{error:'Character model unavailable'})}}
  if(req.method==='GET'&&req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(readFileSync(new URL('./public/index.html',import.meta.url)));}
  if(req.method==='GET'&&['/scene.js','/layout.js','/vendor/babylon.js'].includes(req.url)){try{const path=req.url==='/layout.js'?'./dist/layout.js':req.url==='/scene.js'?'./public/scene.js':'./node_modules/babylonjs/babylon.js';const data=readFileSync(new URL(path,import.meta.url));res.setHeader('Content-Type','text/javascript');return res.end(data)}catch{return send(404,{error:'3D dependency unavailable'})}}
  if(req.method==='GET'&&req.url==='/health')return send(200,{ok:true});
