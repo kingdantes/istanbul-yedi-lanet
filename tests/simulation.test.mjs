@@ -19,5 +19,8 @@ test('100 agents survive 1440 integrated simulation ticks',()=>{
  const members=guilds.guilds.flatMap(g=>{assert.equal(g.members[g.leader],'leader');assert.ok(Object.keys(g.members).length<=20);assert.ok(g.treasury>=0);return Object.keys(g.members)});
  assert.equal(new Set(members).size,members.length);
  }
+ const levels=Object.fromEntries(Array.from({length:20},(_,i)=>[i+1,players.filter(p=>p.level===i+1).length]));
+ const coins=players.map(p=>p.coins).sort((a,b)=>a-b);
+ console.log('SIMULATION_REPORT '+JSON.stringify({ticks:1440,levels,online:players.filter(p=>p.agent.online).length,coins:{min:coins[0],median:(coins[49]+coins[50])/2,max:coins[99],total:coins.reduce((a,b)=>a+b,0)},friendships:players.reduce((n,p)=>n+(p.agent.socialLife?.friends.length??0),0)/2,guilds:guilds.guilds.length,guildMembers:guilds.guilds.reduce((n,g)=>n+Object.keys(g.members).length,0),arenaDuels:arena.history.length,combatOutcomes:players.reduce((sum,p)=>{for(const h of Object.values(p.agent.routine?.combatHistory??{})){sum.wins+=h.wins;sum.losses+=h.losses;sum.retreats+=h.retreats}return sum},{wins:0,losses:0,retreats:0})}));
  assert.ok(players.some(p=>p.level>1),'At least one agent must progress');
 });
