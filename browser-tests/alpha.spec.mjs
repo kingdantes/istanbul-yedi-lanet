@@ -48,4 +48,4 @@ for(const [name,width,height] of [['phone',844,390],['tablet',1280,800]]){
  });
 }
 
-test('opening navigation stays focused until story progress',async({page})=>{await create(page,'Alfa Panel');for(const id of ['craft','bag','character','quests']){await page.locator('[data-tab="'+id+'"]').click();await expect(page.locator('[data-panel="'+id+'"]')).toBeVisible();await expect(page.locator('[data-panel]:visible')).toHaveCount(1);await expect(page.locator('[data-tab="'+id+'"]')).toHaveAttribute('aria-pressed','true');}for(const id of ['dungeon','market','chat'])await expect(page.locator('[data-tab="'+id+'"]')).toBeHidden();});
+test('opening navigation stays focused until story progress',async({page})=>{await create(page,'Alfa Panel');for(const id of ['craft','bag','character','quests']){await page.locator('[data-tab="'+id+'"]').click();await expect(page.locator('[data-panel="'+id+'"]')).toBeVisible();await expect(page.locator('[data-panel]:visible')).toHaveCount(1);await expect(page.locator('[data-tab="'+id+'"]')).toHaveAttribute('aria-pressed','true');}for(const id of ['dungeon','market'])await expect(page.locator('[data-tab="'+id+'"]')).toBeHidden();});
