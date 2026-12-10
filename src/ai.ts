@@ -51,7 +51,7 @@ export function stepPopulation(input:Character[],rng=Math.random,city?:City):Cha
  apply(c,dungeonAction(c,action,rng));a.energy=clamp(a.energy-3);
  if(String(c.dungeon?.status)!=='active'){const won=String(c.dungeon?.status)==='complete';r.dungeonCooldown=won?12:24;a.emotions.joy=clamp(a.emotions.joy+(won?15:-8));a.emotions.fear=clamp(a.emotions.fear+(won?-8:12));a.motivation=clamp(a.motivation+(won?10:-8));a.memories=[...a.memories,'yerebatan:'+(won?'won':'failed')].slice(-200);r.activity='rest';r.remaining=3;}c.revision++;continue;
  }
- if(!c.vitals?.battle){const quest=r.socialNeed<85?agentQuest(c):undefined;if(quest){apply(c,quest);c.revision++;continue;}const improved=improve(c);if(improved){apply(c,improved);c.revision++;continue;}}
+ if(!c.vitals?.battle){const quest=r.socialNeed<85?agentQuest(c):undefined;if(quest){apply(c,quest);c.revision++;continue;}const improved=r.socialNeed<85?improve(c):undefined;if(improved){apply(c,improved);c.revision++;continue;}}
  if(!c.vitals?.battle&&c.level>=3&&r.session>=15&&a.energy>=65&&vitals(c).hp>=maxHp(c)*.85&&vitals(c).resource>=80&&!r.dungeonCooldown&&a.traits.courage+a.traits.ambition>=105&&rng()<(r.collectionGoal==='medusa_eye'?.20:.08)){apply(c,dungeonAction(c,'enter',rng));c.revision++;continue;}
  const eligible=next.filter(p=>p.id!==c.id&&p.agent?.online&&p.agent.routine?.activity!=='offline'&&(a.relationships[p.id]?.grudge??0)<25&&(p.agent.relationships[c.id]?.grudge??0)<25);
  if(!c.vitals?.battle&&(r.remaining<=0||a.energy<20||(r.activity==='social'&&!eligible.some(p=>p.id===r.partner)))){
