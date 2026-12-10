@@ -12,6 +12,8 @@ test('character creation, reload and shared chat',async({browser})=>{
  const p=await a.newPage(),q=await b.newPage();
  await create(p,'Alfa Turgut'); await create(q,'Alfa Ayca');
  await p.reload(); await expect(p.locator('#who')).toContainText('Alfa Turgut');
+ await p.locator('[data-tab="chat"]').click();
+ await q.locator('[data-tab="chat"]').click();
  await p.locator('#chatInput').fill('Selam Istanbul');
  await p.locator('#chatSend').click();
  await expect(q.locator('#chatLog')).toContainText('Alfa Turgut: Selam Istanbul',{timeout:10000});
@@ -41,3 +43,5 @@ for(const [name,width,height] of [['phone',844,390],['tablet',1280,800]]){
   }finally{await context.close()}
  });
 }
+
+test('panel navigation exposes only selected panel',async({page})=>{await create(page,'Alfa Panel');for(const id of ['craft','dungeon','market','chat','bag','character','quests']){await page.locator('[data-tab="'+id+'"]').click();await expect(page.locator('[data-panel="'+id+'"]')).toBeVisible();await expect(page.locator('[data-panel]:visible')).toHaveCount(1);await expect(page.locator('[data-tab="'+id+'"]')).toHaveAttribute('aria-pressed','true');}});
