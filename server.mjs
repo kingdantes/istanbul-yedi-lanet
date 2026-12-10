@@ -18,7 +18,7 @@ import {population} from './dist/world.js';
 const google=new OAuth2Client();
 async function verifyGoogleIdentity(credential,audience){const ticket=await google.verifyIdToken({idToken:credential,audience});return ticket.getPayload()}
 const digest=t=>createHash('sha256').update(t).digest('hex');
-export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, verifyGoogle=verifyGoogleIdentity, initialWorld, onSave=()=>{}}={}){
+export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, verifyGoogle=verifyGoogleIdentity, initialWorld, onSave=()=>{}, now=Date.now, maxCatchupTicks=120}={}){
  mkdirSync(dir,{recursive:true});const file=dir+'/world.json';let world={};try{world=JSON.parse(readFileSync(file,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
  if(initialWorld!==undefined){if(!initialWorld||typeof initialWorld!=='object'||Array.isArray(initialWorld))throw Error('Invalid initial world');world=initialWorld}
  const save=(next)=>{writeFileSync(file+'.tmp',JSON.stringify(next),{mode:0o600});renameSync(file+'.tmp',file);world=next;onSave(next)};
@@ -75,7 +75,10 @@ export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, ve
  if(world['@field'].active[c.id]||p.type==='combat')return send(400,{error:'Use field combat'});
  const next=command(c,p);save({...world,[token]:next});last.set(token,Date.now());return send(200,next);
  }catch(e){return send(400,{error:'Invalid request'})}});
- const timer=setInterval(()=>{try{const city=advanceCity(world['@city']);const social=agentGuild(stepPopulation(world['@agents'],Math.random,city),world['@guilds']);const competition=agentArena(social.players,world['@arena'],Date.now());save({...merge(agentMarket([...competition.players,...actors().filter(p=>p.controller==='human')],world['@market'])),'@guilds':social.state,'@arena':competition.arena,'@city':city})}catch(e){console.error('Simulation save failed',e)}},60000);timer.unref();server.on('close',()=>clearInterval(timer));return server;
+ const tick=(at)=>{const city=advanceCity(world['@city']);const social=agentGuild(stepPopulation(world['@agents'],Math.random,city),world['@guilds']);const competition=agentArena(social.players,world['@arena'],at);save({...merge(agentMarket([...competition.players,...actors().filter(p=>p.controller==='human')],world['@market'])),'@guilds':social.state,'@arena':competition.arena,'@city':city,'@simulationAt':at})};
+ const catchup=()=>{const current=now();const previous=world['@simulationAt'];if(!Number.isFinite(previous)||previous>current){save({...world,'@simulationAt':current});return 0}const elapsed=Math.floor((current-previous)/60000);const count=Math.min(elapsed,maxCatchupTicks);for(let i=0;i<count;i++)tick(previous+(i+1)*60000);if(elapsed>count)save({...world,'@simulationAt':current});return count};
+ catchup();
+ const timer=setInterval(()=>{try{catchup()}catch(e){console.error('Simulation save failed',e)}},60000);timer.unref();server.on('close',()=>clearInterval(timer));return server;
 }
 export async function startServer({dir='./data',storage,port=Number(process.env.PORT||3000),host=process.env.HOST||'127.0.0.1'}={}){
  let pending,writing=null,failed=false;
