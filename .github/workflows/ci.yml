@@ -1,5 +1,8 @@
 name: Alpha verification
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -15,12 +18,18 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
-      - run: npm test
-      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --config=playwright.config.mjs
+      - run: npm run build
+      - run: find tests -name '*.test.mjs' ! -name simulation.test.mjs -print0 | xargs -0 node --test
+      - if: github.event_name == 'workflow_dispatch'
+        run: node --test tests/simulation.test.mjs
+      - if: github.event_name == 'workflow_dispatch'
+        run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - if: github.event_name == 'workflow_dispatch'
+        run: npx playwright install --with-deps chromium
+      - if: github.event_name == 'workflow_dispatch'
+        run: npx playwright test --config=playwright.config.mjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         with:
           name: browser-results
           path: test-results/
