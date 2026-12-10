@@ -3,11 +3,11 @@ import {cityView,type City} from './city.js';
 import {converse,refreshFriends} from './social.js';
 import {agentQuest} from './quests.js';
 import {improve} from './equipment.js';
-import {fight,vitals,maxHp,enemies,classSkills} from './combat.js';
+import {fight,vitals,maxHp,enemies,classSkills,type EnemyId} from './combat.js';
 import {reflect} from './psychology.js';
 import {command,classes,type Character} from './core.js';
 export type Activity='offline'|'rest'|'explore'|'social'|'hunt';
-export type Routine={activity:Activity,remaining:number,session:number,socialNeed:number,partner?:string};
+export type Routine={activity:Activity,remaining:number,session:number,socialNeed:number,partner?:string,combatHistory?:Partial<Record<EnemyId,{wins:number,losses:number,retreats:number,level:number}>>};
 const apply=(c:Character,n:Character)=>{const agent=c.agent;Object.assign(c,n);c.agent=agent;};
 const clamp=(n:number)=>Math.max(0,Math.min(100,n));
 export function chooseCombatAction(c:Character):'flee'|'skill'|'attack'{
@@ -24,6 +24,17 @@ export function chooseCombatAction(c:Character):'flee'|'skill'|'attack'{
  return v.resource>=40||b.hp>power*1.6||a.traits.competitiveness>75?'skill':'attack';
 }
 function classesPower(c:Character){const s=classes[c.classId].stats;return 5+(c.classId==='mage'||c.classId==='priest'?s[2]:c.classId==='archer'||c.classId==='assassin'?s[1]:s[0])*.5+c.level*2}
+export function learnCombat(c:Character,enemy:EnemyId,outcome:'wins'|'losses'|'retreats'){
+ const a=c.agent,r=a?.routine;if(!a||!r)return;
+ const history=r.combatHistory??={};const h=history[enemy]??={wins:0,losses:0,retreats:0,level:c.level};if(h.level!==c.level){h.wins=0;h.losses=0;h.retreats=0;h.level=c.level}h[outcome]++;
+ a.emotions.fear=clamp(a.emotions.fear+(outcome==='wins'?-4:outcome==='losses'?12:5));a.emotions.pride=clamp(a.emotions.pride+(outcome==='wins'?5:-3));a.motivation=clamp(a.motivation+(outcome==='wins'?3:-5));
+}
+export function chooseEnemy(c:Character):EnemyId{
+ const h=c.agent?.routine?.combatHistory;const candidates=(Object.keys(enemies) as EnemyId[]).filter(id=>enemies[id].level<=c.level+1);
+ const preferred=c.quests?.rat?.status==='active'&&c.quests.rat.progress<3?'rat':c.quests?.shade?.status==='active'&&c.quests.shade.progress<2?'shade':c.level>=3?'watcher':c.level>=2?'shade':'rat';
+ const score=(id:EnemyId)=>{const m=h?.[id];const penalty=m?.level===c.level?Math.max(0,m.losses*4+m.retreats*2-m.wins):0;return (id===preferred?4:0)+enemies[id].level-penalty};
+ return candidates.sort((a,b)=>score(b)-score(a))[0]??'rat';
+}
 export function stepPopulation(input:Character[],rng=Math.random,city?:City):Character[]{
  const climate=city?cityView(city):undefined;const next=input.map(c=>structuredClone(c));const met=new Set<string>();refreshFriends(next);
  for(const c of next){const a=c.agent;if(!a)continue;reflect(c);
@@ -38,7 +49,7 @@ export function stepPopulation(input:Character[],rng=Math.random,city?:City):Cha
  const scores:[Activity,number][]=[['rest',100-a.energy+(vitals(c).hp<25?100:0)],['hunt',a.traits.ambition*.6+a.traits.courage*.4+a.motivation*.3-(climate?.night? (100-a.traits.courage)*.4:0)],['explore',a.traits.curiosity*.5+a.motivation*.4-(climate?.weather==='rain'||climate?.weather==='snow'?35:0)],['social',eligible.length?r.socialNeed*.65+a.traits.sociability*.5:-100]];
  scores.sort((x,y)=>y[1]-x[1]);r.activity=scores[0]![0];r.remaining=2+Math.floor(rng()*4);delete r.partner;
  if(r.activity==='social'){eligible.sort((x,y)=>(a.relationships[y.id]?.affinity??0)-(a.relationships[x.id]?.affinity??0));r.partner=eligible[0]?.id;}}
- if(r.activity==='hunt'||c.vitals?.battle){r.activity='hunt';const v=vitals(c);if(v.battle)apply(c,fight(c,chooseCombatAction(c),undefined,rng));else if(v.hp<25)apply(c,fight(c,'rest'));else apply(c,fight(c,'engage',c.quests?.rat?.status==='active'&&c.quests.rat.progress<3?'rat':c.quests?.shade?.status==='active'&&c.quests.shade.progress<2?'shade':c.level>=3?'watcher':c.level>=2?'shade':'rat',rng));a.energy=clamp(a.energy-4);}
+ if(r.activity==='hunt'||c.vitals?.battle){r.activity='hunt';const v=vitals(c);if(v.battle){const enemy=v.battle.enemy,action=chooseCombatAction(c);apply(c,fight(c,action,undefined,rng));if(!c.vitals?.battle)learnCombat(c,enemy,action==='flee'?'retreats':c.vitals?.hp===0?'losses':'wins');}else if(v.hp<25)apply(c,fight(c,'rest'));else apply(c,fight(c,'engage',chooseEnemy(c),rng));a.energy=clamp(a.energy-4);}
  if(r.activity==='rest'){apply(c,fight(c,'rest'));a.energy=clamp(a.energy+12);a.motivation=clamp(a.motivation+3);}
  if(r.activity==='explore'){a.energy=clamp(a.energy-5);const angle=rng()*Math.PI*2;const dx=Math.cos(angle)*.8,dy=Math.sin(angle)*.8;if(Math.abs(c.x+dx)<=50&&Math.abs(c.y+dy)<=50&&!blockedMove(c.x,c.y,c.x+dx,c.y+dy))Object.assign(c,command(c,{type:'move',sequence:c.sequence+1,dx,dy}));}
  if(r.activity==='social'){const p=eligible.find(p=>p.id===r.partner);if(p){const d=Math.hypot(p.x-c.x,p.y-c.y);if(d>1){if(!blockedMove(c.x,c.y,c.x+(p.x-c.x)/d*.8,c.y+(p.y-c.y)/d*.8))Object.assign(c,command(c,{type:'move',sequence:c.sequence+1,dx:(p.x-c.x)/d*.8,dy:(p.y-c.y)/d*.8}));a.energy=clamp(a.energy-2);}else{const key=[c.id,p.id].sort().join('|');if(!met.has(key)&&converse(c,p))met.add(key);}}}
