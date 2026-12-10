@@ -1,3 +1,4 @@
+import {firebaseStorage} from './scripts/world-storage.mjs';
 import {agentArena} from './dist/agentArena.js';
 import {newArena} from './dist/arena.js';
 import {agentGuild} from './dist/agentGuild.js';
@@ -17,9 +18,10 @@ import {population} from './dist/world.js';
 const google=new OAuth2Client();
 async function verifyGoogleIdentity(credential,audience){const ticket=await google.verifyIdToken({idToken:credential,audience});return ticket.getPayload()}
 const digest=t=>createHash('sha256').update(t).digest('hex');
-export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, verifyGoogle=verifyGoogleIdentity}={}){
+export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, verifyGoogle=verifyGoogleIdentity, initialWorld, onSave=()=>{}}={}){
  mkdirSync(dir,{recursive:true});const file=dir+'/world.json';let world={};try{world=JSON.parse(readFileSync(file,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
- const save=(next)=>{writeFileSync(file+'.tmp',JSON.stringify(next),{mode:0o600});renameSync(file+'.tmp',file);world=next};
+ if(initialWorld!==undefined){if(!initialWorld||typeof initialWorld!=='object'||Array.isArray(initialWorld))throw Error('Invalid initial world');world=initialWorld}
+ const save=(next)=>{writeFileSync(file+'.tmp',JSON.stringify(next),{mode:0o600});renameSync(file+'.tmp',file);world=next;onSave(next)};
  const legacy=Object.keys(world).filter(k=>/^[a-f0-9-]{36}$/i.test(k));if(legacy.length){const next={...world};for(const k of legacy){next[digest(k)]=next[k];delete next[k]}save(next)}
  if(!Object.hasOwn(world,'@agents'))save({...world,'@agents':population()});
  if(!world['@arena'])save({...world,'@arena':newArena()});
@@ -75,4 +77,19 @@ export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, ve
  }catch(e){return send(400,{error:'Invalid request'})}});
  const timer=setInterval(()=>{try{const city=advanceCity(world['@city']);const social=agentGuild(stepPopulation(world['@agents'],Math.random,city),world['@guilds']);const competition=agentArena(social.players,world['@arena'],Date.now());save({...merge(agentMarket([...competition.players,...actors().filter(p=>p.controller==='human')],world['@market'])),'@guilds':social.state,'@arena':competition.arena,'@city':city})}catch(e){console.error('Simulation save failed',e)}},60000);timer.unref();server.on('close',()=>clearInterval(timer));return server;
 }
-if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href)makeServer('./data').listen(Number(process.env.PORT||3000),process.env.HOST||'127.0.0.1');
+export async function startServer({dir='./data',storage,port=Number(process.env.PORT||3000),host=process.env.HOST||'127.0.0.1'}={}){
+ let pending,writing=false,failed=false;
+ const initialWorld=storage?await storage.load():undefined;
+ if(storage&&initialWorld===null)pending={};
+ const flush=async()=>{if(!storage||writing||pending===undefined)return;writing=true;const snapshot=pending;pending=undefined;try{await storage.save(snapshot);failed=false}catch(e){failed=true;pending??=snapshot;console.error('Cloud save failed',e.message)}finally{writing=false}};
+ const server=makeServer(dir,{initialWorld:initialWorld===null?{}:initialWorld,onSave:world=>{if(storage)pending=world}});
+ if(storage){await flush();if(failed){server.emit('close');throw Error('Initial cloud save failed')}}
+ const interval=setInterval(()=>void flush(),60000);interval.unref();
+ server.on('close',()=>clearInterval(interval));
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,host,resolve)});
+ return server;
+}
+if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
+ const storage=process.env.FIREBASE_DATABASE_URL?firebaseStorage({databaseURL:process.env.FIREBASE_DATABASE_URL}):undefined;
+ await startServer({storage});
+}
