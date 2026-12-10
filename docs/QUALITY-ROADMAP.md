@@ -56,3 +56,4 @@ Amaç: tarayıcıda oynanabilen, izometrik 2.5D bir İstanbul aksiyon RPG'sini k
 - Üretilen sınıf modelleri görünürlük için normal verisiyle üretilebiliyor; sahne varlıkları hâlâ prototip/blok biçim düzeyinde.
 - WebGL yazılım emülasyonu cihaz performansını temsil etmez; 60 FPS hedefi gerçek Samsung S23 Ultra ve Tab S9 FE+ üzerinde ölçülmelidir.
 - Tamamlandı: 3D izometrik sahne artık tüm tarayıcı oturumlarında varsayılan başlıyor; motor yükleme hatasında 2D yedek görünüm açık kalıyor.
+- Tamamlandı: 3D görünüm veya sekme etkin değilken Babylon çizim döngüsü duruyor; tekrar görünür olduğunda başlıyor. Bu gereksiz arka plan CPU/GPU yükünü azaltır.
