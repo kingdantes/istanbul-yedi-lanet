@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "babylonjs": "7.54.3",
-    "google-auth-library": "9.15.1"
+    "google-auth-library": "9.15.1",
+    "babylonjs-loaders": "7.54.3"
   }
 }
