@@ -5,7 +5,8 @@ import {converse,refreshFriends} from './social.js';
 import {agentQuest} from './quests.js';
 import {improve} from './equipment.js';
 import {fight,vitals,maxHp,enemies,classSkills,type EnemyId} from './combat.js';
-import {reflect} from './psychology.js';
+import {social} from './world.js';
+import {reflect,remember} from './psychology.js';
 import {command,classes,type Character} from './core.js';
 export type Activity='offline'|'rest'|'explore'|'social'|'hunt';
 export type Routine={activity:Activity,remaining:number,session:number,socialNeed:number,partner?:string,combatHistory?:Partial<Record<EnemyId,{wins:number,losses:number,retreats:number,level:number}>>};
@@ -50,6 +51,17 @@ export function stepPopulation(input:Character[],rng=Math.random,city?:City):Cha
  const scores:[Activity,number][]=[['rest',100-a.energy+(vitals(c).hp<25?100:0)],['hunt',a.traits.ambition*.6+a.traits.courage*.4+a.motivation*.3-(climate?.night? (100-a.traits.courage)*.4:0)],['explore',a.traits.curiosity*.5+a.motivation*.4-(climate?.weather==='rain'||climate?.weather==='snow'?35:0)],['social',eligible.length?r.socialNeed*.65+a.traits.sociability*.5:-100]];
  scores.sort((x,y)=>y[1]-x[1]);r.activity=scores[0]![0];r.remaining=2+Math.floor(rng()*4);delete r.partner;
  if(r.activity==='social'){eligible.sort((x,y)=>(a.relationships[y.id]?.affinity??0)-(a.relationships[x.id]?.affinity??0));r.partner=eligible[0]?.id;}}
+ if(!c.vitals?.battle&&a.psychology?.goal==='reconcile'&&rng()<.15){
+ const p=next.find(p=>p.id===a.psychology?.target&&p.id!==c.id&&p.agent?.online&&p.zone===c.zone&&!p.vitals?.battle&&p.dungeon?.status!=='active'&&Math.hypot(p.x-c.x,p.y-c.y)<=2);
+ if(p&&p.agent&&!grouped.has(p.id)){
+ const key=[c.id,p.id].sort().join('|');const rel=p.agent.relationships[c.id];
+ if(!met.has(key)&&(a.relationships[p.id]?.grudge??0)>0){
+ met.add(key);const acceptance=p.agent.traits.empathy*.6+(rel?.trust??0)*.25-p.agent.traits.vindictiveness*.3-(rel?.grudge??0)*.3;
+ if(acceptance>=15){Object.assign(c,social(c,p,'apology'));Object.assign(p,social(p,c,'apology'));remember(c,p.id,'reconciled',55);remember(p,c.id,'reconciled',55);c.agent!.emotions.anger=clamp(c.agent!.emotions.anger-8);p.agent!.emotions.anger=clamp(p.agent!.emotions.anger-8);c.revision++;continue;}
+ remember(c,p.id,'apology-rejected',25);
+ }
+ }
+ }
  if(r.activity==='hunt'&&!c.vitals?.battle&&vitals(c).hp>=25&&a.energy>=25){
  const enemy=chooseEnemy(c),history=r.combatHistory?.[enemy];
  if((history?.losses??0)+(history?.retreats??0)>0||a.traits.sociability>75){
