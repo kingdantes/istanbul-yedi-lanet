@@ -7,7 +7,7 @@ export function marketAction(input:Character[],market:Market,actorId:string,p:Re
  const players=structuredClone(input),m=structuredClone(market),a=players.find(c=>c.id===actorId);if(!a||a.vitals?.battle||a.agent&&!a.agent.online)throw Error('Unavailable');
  if(p.action==='list'){
  const {item,count,price}=p;if(typeof item!=='string'||! /^[a-z0-9_]{1,64}$/.test(item)||!valid(count)||!valid(price)||!valid(count*price)||!Object.hasOwn(a.inventory,item)||a.inventory[item]!-(Object.values(a.equipment??{}).includes(item)?1:0)<count||m.listings.filter(l=>l.seller===a.id).length>=20)throw Error('Invalid listing');
- a.inventory[item]!-=count;m.listings.push({id:String(m.next++),seller:a.id,item,count,price});
+ a.inventory[item]!-=count;if(a.inventory[item]===0)delete a.inventory[item];m.listings.push({id:String(m.next++),seller:a.id,item,count,price});
  }else{
  const i=m.listings.findIndex(l=>l.id===p.id);const l=m.listings[i];if(!l)throw Error('Missing listing');
  if(p.action==='cancel'){if(l.seller!==a.id)throw Error('Forbidden');a.inventory[l.item]=(a.inventory[l.item]??0)+l.count;}
