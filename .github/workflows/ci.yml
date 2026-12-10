@@ -20,16 +20,16 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: find tests -name '*.test.mjs' ! -name simulation.test.mjs -print0 | xargs -0 node --test
-      - if: github.event_name == 'workflow_dispatch'
+      - if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full-test]')
         run: node --test tests/simulation.test.mjs
-      - if: github.event_name == 'workflow_dispatch'
+      - if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full-test]')
         run: npm install --no-save --package-lock=false @playwright/test@1.56.1
-      - if: github.event_name == 'workflow_dispatch'
+      - if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full-test]')
         run: npx playwright install --with-deps chromium
-      - if: github.event_name == 'workflow_dispatch'
+      - if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full-test]')
         run: npx playwright test --config=playwright.config.mjs
       - uses: actions/upload-artifact@v4
-        if: always() && github.event_name == 'workflow_dispatch'
+        if: always() && github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full-test]')
         with:
           name: browser-results
           path: test-results/
