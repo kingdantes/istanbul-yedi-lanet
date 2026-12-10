@@ -1,0 +1,204 @@
+
+> istanbul-yedi-lanet@0.8.0 test
+> npm run build && node --test tests/*.test.mjs
+
+
+> istanbul-yedi-lanet@0.8.0 build
+> tsc -p tsconfig.json
+
+TAP version 13
+# Subtest: agents independently log in and out, valid progression
+ok 1 - agents independently log in and out, valid progression
+  ---
+  duration_ms: 442.955435
+  type: 'test'
+  ...
+# Subtest: nearby social contact creates memories, enemies excluded
+ok 2 - nearby social contact creates memories, enemies excluded
+  ---
+  duration_ms: 0.889745
+  type: 'test'
+  ...
+# Subtest: all classes earn rewards only on victory, identical controllers
+ok 3 - all classes earn rewards only on victory, identical controllers
+  ---
+  duration_ms: 4.428137
+  type: 'test'
+  ...
+# Subtest: flee, invalid targets, offline and duplicate commands cannot award loot
+ok 4 - flee, invalid targets, offline and duplicate commands cannot award loot
+  ---
+  duration_ms: 0.403576
+  type: 'test'
+  ...
+# Subtest: level up and resource limits
+ok 5 - level up and resource limits
+  ---
+  duration_ms: 0.264721
+  type: 'test'
+  ...
+# Subtest: Equal start knight
+ok 6 - Equal start knight
+  ---
+  duration_ms: 1.747902
+  type: 'test'
+  ...
+# Subtest: Equal start warrior
+ok 7 - Equal start warrior
+  ---
+  duration_ms: 0.231872
+  type: 'test'
+  ...
+# Subtest: Equal start archer
+ok 8 - Equal start archer
+  ---
+  duration_ms: 0.238192
+  type: 'test'
+  ...
+# Subtest: Equal start mage
+ok 9 - Equal start mage
+  ---
+  duration_ms: 0.152976
+  type: 'test'
+  ...
+# Subtest: Equal start assassin
+ok 10 - Equal start assassin
+  ---
+  duration_ms: 0.112056
+  type: 'test'
+  ...
+# Subtest: Equal start guard
+ok 11 - Equal start guard
+  ---
+  duration_ms: 0.08743
+  type: 'test'
+  ...
+# Subtest: Equal start priest
+ok 12 - Equal start priest
+  ---
+  duration_ms: 0.150683
+  type: 'test'
+  ...
+# Subtest: Movement and replay
+ok 13 - Movement and replay
+  ---
+  duration_ms: 0.388164
+  type: 'test'
+  ...
+# Subtest: Invalid commands
+ok 14 - Invalid commands
+  ---
+  duration_ms: 0.337449
+  type: 'test'
+  ...
+# Subtest: Offline agent
+ok 15 - Offline agent
+  ---
+  duration_ms: 0.373892
+  type: 'test'
+  ...
+# Subtest: craft consumes exact resources and equip grants bonus
+ok 16 - craft consumes exact resources and equip grants bonus
+  ---
+  duration_ms: 1.741704
+  type: 'test'
+  ...
+# Subtest: reject unowned gear and insufficient resources
+ok 17 - reject unowned gear and insufficient resources
+  ---
+  duration_ms: 0.215469
+  type: 'test'
+  ...
+# Subtest: AI uses shared crafting and equip rules
+ok 18 - AI uses shared crafting and equip rules
+  ---
+  duration_ms: 0.381303
+  type: 'test'
+  ...
+# Subtest: equipped material cannot be consumed
+ok 19 - equipped material cannot be consumed
+  ---
+  duration_ms: 0.163952
+  type: 'test'
+  ...
+# Subtest: escrow and purchase conserve items and money
+ok 20 - escrow and purchase conserve items and money
+  ---
+  duration_ms: 1.674555
+  type: 'test'
+  ...
+# Subtest: invalid listing, self purchase and unauthorized cancel rejected
+ok 21 - invalid listing, self purchase and unauthorized cancel rejected
+  ---
+  duration_ms: 0.33123
+  type: 'test'
+  ...
+# Subtest: agent buys with own funds
+ok 22 - agent buys with own funds
+  ---
+  duration_ms: 0.417367
+  type: 'test'
+  ...
+# Subtest: betrayal creates persistent directional memory and hatred
+ok 23 - betrayal creates persistent directional memory and hatred
+  ---
+  duration_ms: 6.254312
+  type: 'test'
+  ...
+# Subtest: apology and time reduce hatred; no negative grudge
+ok 24 - apology and time reduce hatred; no negative grudge
+  ---
+  duration_ms: 2.465493
+  type: 'test'
+  ...
+# Subtest: quest rewards require actual kills and cannot be claimed twice
+ok 25 - quest rewards require actual kills and cannot be claimed twice
+  ---
+  duration_ms: 2.156837
+  type: 'test'
+  ...
+# Subtest: craft progress and prerequisites
+ok 26 - craft progress and prerequisites
+  ---
+  duration_ms: 0.443515
+  type: 'test'
+  ...
+# Subtest: agent accepts quests and chooses rewards by personality
+ok 27 - agent accepts quests and chooses rewards by personality
+  ---
+  duration_ms: 0.299092
+  type: 'test'
+  ...
+# Subtest: HTTP creation, authorization, movement, persistence
+ok 28 - HTTP creation, authorization, movement, persistence
+  ---
+  duration_ms: 50.020349
+  type: 'test'
+  ...
+# Subtest: 100 unique agents, seven classes, equal starting assets
+ok 29 - 100 unique agents, seven classes, equal starting assets
+  ---
+  duration_ms: 3.656282
+  type: 'test'
+  ...
+# Subtest: directed relationships, betrayal and reconciliation
+ok 30 - directed relationships, betrayal and reconciliation
+  ---
+  duration_ms: 0.813061
+  type: 'test'
+  ...
+# Subtest: item conservation and invalid transfer
+ok 31 - item conservation and invalid transfer
+  ---
+  duration_ms: 1.293701
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 527.343789

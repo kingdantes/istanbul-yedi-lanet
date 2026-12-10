@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {createCharacter} from '../dist/core.js';import {duel,newArena} from '../dist/arena.js';
+const pair=()=>['warrior','mage'].map((k,i)=>({...createCharacter('p'+i,'Player '+i,k,'human'),level:3}));
+test('arena consent and cooldown',()=>{const [a,b]=pair();assert.throws(()=>duel(newArena(),a,b,[a.id],0));const r=duel(newArena(),a,b,[a.id,b.id],0,()=>.9);assert.throws(()=>duel(r.arena,b,a,[a.id,b.id],1));});
+test('arena conserves rating and resources',()=>{const [a,b]=pair(),s=newArena(),r=duel(s,a,b,[a.id,b.id],0,()=>.9);assert.equal(Object.values(r.arena.ratings).reduce((n,x)=>n+x.rating,0),2000);assert.deepEqual(r.players,[a,b]);assert.deepEqual(s,newArena());});
+test('arena records AI defeat',()=>{const [a,b]=pair();const bot=createCharacter('bot','Bot Mage','mage','agent',()=>.5);bot.level=3;bot.agent.online=true;const r=duel(newArena(),a,bot,[a.id,bot.id],0,()=>.9);assert.equal(r.arena.history.length,1);if(r.winner===a.id)assert.ok(r.players[1].agent.relationships[a.id].rivalry>0);});

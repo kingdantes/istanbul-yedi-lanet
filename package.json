@@ -1,0 +1,17 @@
+{
+  "name": "istanbul-yedi-lanet",
+  "version": "0.23.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "start": "node server.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  },
+  "dependencies": {
+    "babylonjs": "7.54.3"
+  }
+}

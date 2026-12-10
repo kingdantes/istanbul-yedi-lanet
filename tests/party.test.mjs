@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {createCharacter} from '../dist/core.js';import {createParty,invite,join,leave,expedition} from '../dist/party.js';
+const a=()=>createCharacter('a','Guard','guard','human'),b=()=>createCharacter('b','Priest','priest','human');
+test('party invitation and leadership',()=>{let p=createParty(a());assert.throws(()=>join(p,'b'));p=join(invite(p,'a','b'),'b');assert.equal(leave(p,'a').leader,'b');assert.throws(()=>invite(p,'b','c'));});
+test('cooperative victory conserves coin and loot',()=>{const x=a(),y=b(),p=join(invite(createParty(x),'a','b'),'b');const r=expedition(p,[x,y],'rat',()=>0);assert.equal(r.won,true);assert.equal(r.players.reduce((s,c)=>s+c.coins,0),42);assert.equal(r.players.reduce((s,c)=>s+(c.inventory.rat_hide??0),0),1);assert.equal(x.xp,0);assert.equal(r.players[0].xp,15);});
+test('distant member cannot participate',()=>{const x=a(),y=b();y.x=10;assert.throws(()=>expedition(join(invite(createParty(x),'a','b'),'b'),[x,y],'rat'));});

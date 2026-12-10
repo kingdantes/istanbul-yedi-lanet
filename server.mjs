@@ -1,0 +1,54 @@
+import {items,recipes} from './dist/equipment.js';
+import {bosses} from './dist/dungeon.js';
+import {newField,fieldAction,fieldView} from './dist/realtime.js';
+import {initialCity,advanceCity,cityView} from './dist/city.js';
+import {quests} from './dist/quests.js';
+import {emptyMarket,marketAction,agentMarket} from './dist/market.js';
+import {createServer} from 'node:http';
+import {randomUUID,createHash} from 'node:crypto';
+import {readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs';
+import {createCharacter,command,classes} from './dist/core.js';
+import {stepPopulation} from './dist/ai.js';
+import {population} from './dist/world.js';
+const digest=t=>createHash('sha256').update(t).digest('hex');
+export function makeServer(dir){
+ mkdirSync(dir,{recursive:true});const file=dir+'/world.json';let world={};try{world=JSON.parse(readFileSync(file,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
+ const save=(next)=>{writeFileSync(file+'.tmp',JSON.stringify(next),{mode:0o600});renameSync(file+'.tmp',file);world=next};
+ const legacy=Object.keys(world).filter(k=>/^[a-f0-9-]{36}$/i.test(k));if(legacy.length){const next={...world};for(const k of legacy){next[digest(k)]=next[k];delete next[k]}save(next)}
+ if(!Object.hasOwn(world,'@agents'))save({...world,'@agents':population()});
+ if(!world['@market'])save({...world,'@market':emptyMarket()});
+ if(!world['@city'])save({...world,'@city':initialCity()});
+ if(!world['@field'])save({...world,'@field':newField()});
+ const actors=()=>[...world['@agents'],...Object.entries(world).filter(([k])=>!k.startsWith('@')).map(([,v])=>v)];
+ const merge=(result)=>({...Object.fromEntries(Object.entries(world).map(([k,v])=>[k,k.startsWith('@')?v:result.players.find(p=>p.id===v.id)??v])),'@agents':result.players.filter(p=>p.controller==='agent'),'@market':result.market});
+ const last=new Map(), chatLast=new Map();
+ if(!world['@chat'])save({...world,'@chat':[]});
+ const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');const send=(status,data)=>{res.statusCode=status;res.end(JSON.stringify(data))};try{
+ if(req.method==='GET'&&req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(readFileSync(new URL('./public/index.html',import.meta.url)));}
+ if(req.method==='GET'&&['/scene.js','/layout.js','/vendor/babylon.js'].includes(req.url)){try{const path=req.url==='/layout.js'?'./dist/layout.js':req.url==='/scene.js'?'./public/scene.js':'./node_modules/babylonjs/babylon.js';const data=readFileSync(new URL(path,import.meta.url));res.setHeader('Content-Type','text/javascript');return res.end(data)}catch{return send(404,{error:'3D dependency unavailable'})}}
+ if(req.method==='GET'&&req.url==='/health')return send(200,{ok:true});
+ if(req.method==='GET'&&req.url==='/city')return send(200,cityView(world['@city']));
+ if(req.method==='GET'&&req.url==='/catalog')return send(200,{items,recipes,bosses});
+ if(req.method==='GET'&&req.url==='/quests')return send(200,quests);
+ if(req.method==='GET'&&req.url==='/classes')return send(200,classes);
+ const rawToken=req.headers.authorization?.match(/^Bearer ([a-f0-9-]{36})$/i)?.[1];const token=rawToken?digest(rawToken):null;let c=token&&Object.hasOwn(world,token)?world[token]:null;
+ if(req.method==='GET'&&req.url==='/field')return c?send(200,fieldView(world['@field'],Date.now())):send(401,{error:'Unauthorized'});
+ if(req.method==='GET'&&req.url==='/scene')return c?send(200,actors().filter(a=>a.id!==c.id&&(!a.agent||a.agent.online)).map(({id,name,classId,level,x,y,controller,equipment})=>({id,name,classId,level,x,y,controller,equipment}))):send(401,{error:'Unauthorized'});
+ if(req.method==='GET'&&req.url==='/population')return c?send(200,world['@agents'].map(({id,name,classId,level})=>({id,name,classId,level}))):send(401,{error:'Unauthorized'});
+ if(req.method==='GET'&&req.url==='/chat')return c?send(200,world['@chat']):send(401,{error:'Unauthorized'});
+ if(req.method==='GET'&&req.url==='/market')return c?send(200,world['@market']):send(401,{error:'Unauthorized'});
+ if(req.method==='GET'&&req.url==='/character')return c?send(200,c):send(401,{error:'Unauthorized'});
+ if(req.method!=='POST'||!['/character','/command','/market','/chat'].includes(req.url))return send(404,{error:'Not found'});
+ let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)return send(413,{error:'Too large'})}const p=JSON.parse(raw);if(!p||typeof p!=='object'||Array.isArray(p))return send(400,{error:'Invalid request'});
+ if(req.url==='/character'){const key=randomUUID();const actor=createCharacter(randomUUID(),p.name,p.classId,'human');save({...world,[digest(key)]:actor});return send(201,{token:key,character:actor})}
+ c=token&&Object.hasOwn(world,token)?world[token]:null;
+ if(!c)return send(401,{error:'Unauthorized'});if(Date.now()-(last.get(token)||0)<50)return send(429,{error:'Rate limit'});
+ if(req.url==='/chat'){const message=typeof p.message==='string'?p.message.trim():'';if(!message||message.length>240||/[\x00-\x1f]/.test(message))return send(400,{error:'Invalid message'});if(Date.now()-(chatLast.get(token)||0)<1500)return send(429,{error:'Chat rate limit'});save({...world,'@chat':[...world['@chat'],{id:randomUUID(),author:c.name,actor:c.id,message,time:Date.now()}].slice(-100)});chatLast.set(token,Date.now());return send(200,world['@chat']);}
+ if(req.url==='/market'){if(c.vitals?.battle||c.dungeon?.status==='active')return send(400,{error:'Trading unavailable in combat'});const result=marketAction(actors(),world['@market'],c.id,p);save(merge(result));last.set(token,Date.now());return send(200,{character:world[token],market:world['@market']});}
+ if(p.type==='field'){const result=fieldAction(world['@field'],c,p,Date.now());save({...world,'@field':result.field,[token]:result.character});last.set(token,Date.now());return send(200,result.character)}
+ if(world['@field'].active[c.id]||p.type==='combat')return send(400,{error:'Use field combat'});
+ const next=command(c,p);save({...world,[token]:next});last.set(token,Date.now());return send(200,next);
+ }catch(e){return send(400,{error:'Invalid request'})}});
+ const timer=setInterval(()=>{try{const city=advanceCity(world['@city']);save({...merge(agentMarket([...stepPopulation(world['@agents'],Math.random,city),...actors().filter(p=>p.controller==='human')],world['@market'])),'@city':city})}catch(e){console.error('Simulation save failed',e)}},60000);timer.unref();server.on('close',()=>clearInterval(timer));return server;
+}
+if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href)makeServer('./data').listen(Number(process.env.PORT||3000),process.env.HOST||'127.0.0.1');
