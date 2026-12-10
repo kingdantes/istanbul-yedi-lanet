@@ -78,18 +78,22 @@ export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, ve
  const timer=setInterval(()=>{try{const city=advanceCity(world['@city']);const social=agentGuild(stepPopulation(world['@agents'],Math.random,city),world['@guilds']);const competition=agentArena(social.players,world['@arena'],Date.now());save({...merge(agentMarket([...competition.players,...actors().filter(p=>p.controller==='human')],world['@market'])),'@guilds':social.state,'@arena':competition.arena,'@city':city})}catch(e){console.error('Simulation save failed',e)}},60000);timer.unref();server.on('close',()=>clearInterval(timer));return server;
 }
 export async function startServer({dir='./data',storage,port=Number(process.env.PORT||3000),host=process.env.HOST||'127.0.0.1'}={}){
- let pending,writing=false,failed=false;
+ let pending,writing=null,failed=false;
  const initialWorld=storage?await storage.load():undefined;
  if(storage&&initialWorld===null)pending={};
- const flush=async()=>{if(!storage||writing||pending===undefined)return;writing=true;const snapshot=pending;pending=undefined;try{await storage.save(snapshot);failed=false}catch(e){failed=true;pending??=snapshot;console.error('Cloud save failed',e.message)}finally{writing=false}};
+ const flush=async()=>{if(writing)await writing;if(!storage||pending===undefined)return;const snapshot=pending;pending=undefined;writing=(async()=>{try{await storage.save(snapshot);failed=false}catch(e){failed=true;pending??=snapshot;console.error('Cloud save failed',e.message)}})();try{await writing}finally{writing=null}};
  const server=makeServer(dir,{initialWorld:initialWorld===null?{}:initialWorld,onSave:world=>{if(storage)pending=world}});
  if(storage){await flush();if(failed){server.emit('close');throw Error('Initial cloud save failed')}}
  const interval=setInterval(()=>void flush(),60000);interval.unref();
  server.on('close',()=>clearInterval(interval));
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,host,resolve)});
+ server.flushWorld=flush;
+ server.shutdown=async()=>{clearInterval(interval);await new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()));await flush();if(failed)throw Error('Final cloud save failed')};
  return server;
 }
 if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
  const storage=process.env.FIREBASE_DATABASE_URL?firebaseStorage({databaseURL:process.env.FIREBASE_DATABASE_URL}):undefined;
- await startServer({storage});
+ const server=await startServer({storage});
+ let stopping=false;const shutdown=async()=>{if(stopping)return;stopping=true;try{await server.shutdown()}catch(e){console.error(e.message);process.exitCode=1}};
+ process.once('SIGTERM',shutdown);process.once('SIGINT',shutdown);
 }
