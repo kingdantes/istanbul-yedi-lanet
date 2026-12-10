@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+async function create(page,name){
+ await page.goto('/');
+ await page.locator('#name').fill(name);
+ await expect(page.locator('#cls option')).toHaveCount(7);
+ await page.locator('#create button').click();
+ await expect(page.locator('#game')).toBeVisible();
+ await expect(page.locator('#who')).toContainText(name);
+}
+test('character creation, reload and shared chat',async({browser})=>{
+ const a=await browser.newContext(),b=await browser.newContext();
+ const p=await a.newPage(),q=await b.newPage();
+ await create(p,'Alfa Turgut'); await create(q,'Alfa Ayca');
+ await p.reload(); await expect(p.locator('#who')).toContainText('Alfa Turgut');
+ await p.locator('#chatInput').fill('Selam Istanbul');
+ await p.locator('#chatSend').click();
+ await expect(q.locator('#chatLog')).toContainText('Alfa Turgut: Selam Istanbul',{timeout:10000});
+ await a.close();await b.close();
+});
+test('3D scene loads',async({page})=>{
+ await create(page,'Alfa Grafik');
+ await page.locator('#toggle3d').click();
+ await expect(page.locator('#map3d')).toBeVisible({timeout:20000});
+ await expect(page.locator('#map')).toBeHidden();
+});
