@@ -1,0 +1,12 @@
+import {mkdirSync,cpSync,copyFileSync,writeFileSync,rmSync} from 'node:fs';
+const origin=process.env.GAME_API_ORIGIN;
+if(!origin || !/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(origin)) throw new Error('Set GAME_API_ORIGIN to the HTTPS game server origin before building Hosting.');
+const out='hosting-dist';
+rmSync(out,{recursive:true,force:true});
+cpSync('public',out,{recursive:true});
+mkdirSync(out+'/vendor',{recursive:true});
+copyFileSync('dist/layout.js',out+'/layout.js');
+copyFileSync('node_modules/babylonjs/babylon.js',out+'/vendor/babylon.js');
+copyFileSync('node_modules/babylonjs-loaders/babylonjs.loaders.min.js',out+'/vendor/babylonjs.loaders.min.js');
+writeFileSync(out+'/api-config.js','export const apiOrigin='+JSON.stringify(origin)+';\n');
+console.log('Hosting client prepared; deployment is a separate step.');
