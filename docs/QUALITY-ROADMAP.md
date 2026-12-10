@@ -21,6 +21,7 @@ Amaç: tarayıcıda oynanabilen, izometrik 2.5D bir İstanbul aksiyon RPG'sini k
 ### 3. Görsel kaliteyi sanat yönetimi altında yükselt
 
 - İstanbul'un tarihî dokusuna dayalı tek bir renk, ışık, malzeme ve siluet dili belirle.
+- Görsel hedefi sade tut: temiz siluet, az ve anlamlı vurgu, sakin yüzeyler; gereksiz süsleme ve yoğun doku kullanma.
 - Blok biçimli geçici karakterleri; sınıfa göre ayırt edilen, animasyonlu ve özgün/lisansı açık modellerle değiştir.
 - Sokak, cephe, çatı, dükkân, Yerebatan ve düşmanlar için aynı kalite çıtasını ve tekrar kullanılabilir varlık setini kur.
 - Kamera, ölçek, okunabilirlik, gölge ve gündüz/gece-hava durumunu birlikte ayarla; kalite ayarları görsel dili bozmamalı.
