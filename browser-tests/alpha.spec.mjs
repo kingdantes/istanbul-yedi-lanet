@@ -23,3 +23,21 @@ test('3D scene loads',async({page})=>{
  await expect(page.locator('#map3d')).toBeVisible({timeout:20000});
  await expect(page.locator('#map')).toBeHidden();
 });
+
+for(const [name,width,height] of [['phone',844,390],['tablet',1280,800]]){
+ test(name+' landscape touch controls',async({browser})=>{
+  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true});
+  const page=await context.newPage();
+  try{
+   await create(page,'Alfa '+name);
+   await expect(page.locator('#joystick')).toBeVisible();
+   await expect(page.locator('[data-m]').first()).toBeHidden();
+   await expect(page.locator('#fullscreen')).toBeVisible();
+   const joy=page.locator('#joystick');
+   await joy.dispatchEvent('pointerdown',{pointerId:1,pointerType:'touch',clientX:0,clientY:0});
+   await joy.dispatchEvent('pointercancel',{pointerId:1,pointerType:'touch'});
+   await expect(page.locator('#stick')).toHaveCSS('transform','none');
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  }finally{await context.close()}
+ });
+}
