@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: istanbul-yedi-lanet
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: HOST
+        value: 0.0.0.0
+      - key: GAME_WEB_ORIGIN
+        value: https://istanbul-yedi-lanet.web.app
+      - key: FIREBASE_DATABASE_URL
+        sync: false
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/firebase-service-account.json
+      - key: GOOGLE_CLIENT_ID
+        sync: false
