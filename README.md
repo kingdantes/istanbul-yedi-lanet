@@ -67,3 +67,6 @@ HTTP entegrasyon testi: karakter oluşturma, görev kabulü, saha savaşı, gör
 
 ## v0.23.0
 Character creation is locked during initialization and submission; duplicate submissions prevented. Browser navigation blocked by administrator; no visual verification or public deployment.
+
+## v0.30.0 — Oynanabilir Alfa
+57 mekanik testi, 100 ajanlı 1440 adımlık simülasyon ve 5 Chromium tarayıcı testi önceki adayda başarılı (Actions 48607190141). Yerel çalıştırma: Node 22, npm install, npm run build, npm start; http://127.0.0.1:3000. Yedi sınıf, Fatih, Yerebatan, pazar, sohbet, otonom ajanlar ve prototip 3D modeller. Google girişinin gerçek kullanımı için OAuth istemci kimliği ve izinli origin gerekir. Bu kaynak sürümü halka açık sunucu dağıtımı değildir; JSON kayıt, HTTP polling ve geçici görseller alfa sınırlamalarıdır. Arena simülasyonunda sıfır düello gözlendi. Güvenlik ve gerçek cihaz performansı ayrıca doğrulanmalıdır.
