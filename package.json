@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node scripts/generate-knight.mjs && tsc -p tsconfig.json",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "build:hosting": "npm run build && node scripts/prepare-hosting.mjs"
   },
   "devDependencies": {
     "typescript": "5.8.3"
