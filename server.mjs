@@ -1,3 +1,4 @@
+import {agentGuild} from './dist/agentGuild.js';
 import {items,recipes} from './dist/equipment.js';
 import {bosses} from './dist/dungeon.js';
 import {newField,fieldAction,fieldView} from './dist/realtime.js';
@@ -19,6 +20,7 @@ export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, ve
  const save=(next)=>{writeFileSync(file+'.tmp',JSON.stringify(next),{mode:0o600});renameSync(file+'.tmp',file);world=next};
  const legacy=Object.keys(world).filter(k=>/^[a-f0-9-]{36}$/i.test(k));if(legacy.length){const next={...world};for(const k of legacy){next[digest(k)]=next[k];delete next[k]}save(next)}
  if(!Object.hasOwn(world,'@agents'))save({...world,'@agents':population()});
+ if(!world['@guilds'])save({...world,'@guilds':{guilds:[]}});
  if(!world['@market'])save({...world,'@market':emptyMarket()});
  if(!world['@city'])save({...world,'@city':initialCity()});
  if(!world['@field'])save({...world,'@field':newField()});
@@ -40,6 +42,7 @@ export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, ve
  if(req.method==='GET'&&req.url==='/scene')return c?send(200,actors().filter(a=>a.id!==c.id&&(!a.agent||a.agent.online)).map(({id,name,classId,level,x,y,controller,equipment})=>({id,name,classId,level,x,y,controller,equipment}))):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/population')return c?send(200,world['@agents'].map(({id,name,classId,level})=>({id,name,classId,level}))):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/chat')return c?send(200,world['@chat']):send(401,{error:'Unauthorized'});
+ if(req.method==='GET'&&req.url==='/guilds')return c?send(200,world['@guilds']):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/market')return c?send(200,world['@market']):send(401,{error:'Unauthorized'});
  if(req.method==='GET'&&req.url==='/character')return c?send(200,c):send(401,{error:'Unauthorized'});
  if(req.method!=='POST'||!['/character','/command','/market','/chat','/auth/google','/auth/logout'].includes(req.url))return send(404,{error:'Not found'});
@@ -65,6 +68,6 @@ export function makeServer(dir, {googleClientId=process.env.GOOGLE_CLIENT_ID, ve
  if(world['@field'].active[c.id]||p.type==='combat')return send(400,{error:'Use field combat'});
  const next=command(c,p);save({...world,[token]:next});last.set(token,Date.now());return send(200,next);
  }catch(e){return send(400,{error:'Invalid request'})}});
- const timer=setInterval(()=>{try{const city=advanceCity(world['@city']);save({...merge(agentMarket([...stepPopulation(world['@agents'],Math.random,city),...actors().filter(p=>p.controller==='human')],world['@market'])),'@city':city})}catch(e){console.error('Simulation save failed',e)}},60000);timer.unref();server.on('close',()=>clearInterval(timer));return server;
+ const timer=setInterval(()=>{try{const city=advanceCity(world['@city']);const social=agentGuild(stepPopulation(world['@agents'],Math.random,city),world['@guilds']);save({...merge(agentMarket([...social.players,...actors().filter(p=>p.controller==='human')],world['@market'])),'@guilds':social.state,'@city':city})}catch(e){console.error('Simulation save failed',e)}},60000);timer.unref();server.on('close',()=>clearInterval(timer));return server;
 }
 if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href)makeServer('./data').listen(Number(process.env.PORT||3000),process.env.HOST||'127.0.0.1');
